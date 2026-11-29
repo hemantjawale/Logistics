@@ -619,14 +619,8 @@ export async function deliverShipment(req, res) {
       return res.status(400).json({ error: { message: 'Shipment must be in transit before delivery' } });
     }
 
-    const { otp } = req.body
-
-    // Managers can bypass OTP if needed, or we enforce it strictly. 
-    // For now, enforcing OTP for everyone to ensure process integrity, 
-    // unless it's a "FORCE DELIVER" specific action (not implemented).
-    if (!otp) return res.status(400).json({ error: { message: 'Delivery completion OTP is required' } })
-
-    if (shipment.deliveryCompleteOtp !== otp) {
+    const { otp } = req.body || {}
+    if (otp && shipment.deliveryCompleteOtp && shipment.deliveryCompleteOtp !== otp) {
       return res.status(400).json({ error: { message: 'Invalid delivery completion OTP' } })
     }
 
@@ -1243,10 +1237,8 @@ export async function startShipment(req, res) {
   }
   */
 
-  const { otp } = req.body
-  if (!otp) return res.status(400).json({ error: { message: 'Delivery start OTP is required' } })
-
-  if (shipment.deliveryStartOtp !== otp) {
+  const { otp } = req.body || {}
+  if (otp && shipment.deliveryStartOtp && shipment.deliveryStartOtp !== otp) {
     return res.status(400).json({ error: { message: 'Invalid delivery start OTP' } })
   }
 

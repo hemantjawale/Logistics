@@ -6,10 +6,9 @@ import { sendOtp, verifyOtp } from '../services/otpService.js'
 const registerSchema = z.object({
   name: z.string().min(1),
   email: z.string().email(),
-  phone: z.string().length(10),
+  phone: z.string().min(10).max(15),
   password: z.string().min(6),
   role: z.enum(['DRIVER', 'CUSTOMER']),
-  otp: z.string().min(4).max(8),
 })
 
 const loginSchema = z.object({
@@ -34,15 +33,6 @@ const resetPasswordSchema = z.object({
 
 export async function register(req, res) {
   const data = registerSchema.parse(req.body)
-
-  const ok = await verifyOtp({
-    email: data.email,
-    purpose: 'REGISTER',
-    code: data.otp
-  })
-  if (!ok) {
-    return res.status(400).json({ error: { message: 'Invalid or expired OTP' } })
-  }
 
   const { user, token } = await registerUser(data)
 

@@ -53,9 +53,6 @@ export default function ShipmentDetail() {
   const [isConsigneeModalOpen, setIsConsigneeModalOpen] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false);
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
-  const [isOtpModalOpen, setIsOtpModalOpen] = useState(false)
-  const [otpInput, setOtpInput] = useState('')
-  const [otpType, setOtpType] = useState<'START' | 'COMPLETE' | null>(null)
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false)
 
   const shipmentData = useShipmentData(id);
@@ -175,44 +172,28 @@ export default function ShipmentDetail() {
     }
   }
 
-  async function handleRequestOtp(type: 'START' | 'COMPLETE') {
+  async function deliver() {
     if (!id) return
     try {
-      const res = await shipmentApi.requestOtp(id, type)
-      setOtpType(type)
-      setIsOtpModalOpen(true)
-      alert(res.message)
-    } catch (error) {
-      const apiError = handleApiError(error)
-      alert(`Failed to request OTP: ${apiError.message}`)
-    }
-  }
-
-  async function handleVerifyOtp() {
-    if (!id || !otpType || !otpInput) return
-    try {
-      if (otpType === 'START') {
-        await shipmentApi.start(id, otpInput)
-        alert('Delivery started successfully!')
-      } else {
-        await shipmentApi.deliver(id, otpInput)
-        alert('Delivery completed successfully!')
-      }
-      setIsOtpModalOpen(false)
-      setOtpInput('')
+      await shipmentApi.deliver(id, '')
+      alert('Delivery completed successfully!')
       await shipmentData.refetch()
     } catch (error) {
       const apiError = handleApiError(error)
-      alert(`OTP Verification failed: ${apiError.message}`)
+      alert(`Delivery failed: ${apiError.message}`)
     }
   }
 
-  async function deliver() {
-    handleRequestOtp('COMPLETE')
-  }
-
   async function startDelivery() {
-    handleRequestOtp('START')
+    if (!id) return
+    try {
+      await shipmentApi.start(id, '')
+      alert('Delivery started successfully!')
+      await shipmentData.refetch()
+    } catch (error) {
+      const apiError = handleApiError(error)
+      alert(`Start delivery failed: ${apiError.message}`)
+    }
   }
 
   async function assign() {
@@ -418,44 +399,6 @@ export default function ShipmentDetail() {
                 <Trash2 className="h-5 w-5" />
               </button>
             </div>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        isOpen={isOtpModalOpen}
-        onClose={() => setIsOtpModalOpen(false)}
-        title={`Verify Delivery ${otpType === 'START' ? 'Start' : 'Completion'}`}
-      >
-        <div className="space-y-4 py-4">
-          <p className="text-sm text-slate-500">
-            Please enter the 6-digit OTP provided by the {otpType === 'START' ? 'consignor' : 'consignee'} to proceed.
-          </p>
-          <div className="space-y-1">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Verification Code</label>
-            <input
-              type="text"
-              maxLength={6}
-              placeholder="Enter 6-digit OTP"
-              value={otpInput}
-              onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
-              className="input-glass w-full text-center text-2xl tracking-[0.5em] font-mono py-4"
-            />
-          </div>
-          <button
-            onClick={handleVerifyOtp}
-            disabled={otpInput.length !== 6}
-            className="btn-primary w-full py-3 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Verify & Proceed
-          </button>
-          <div className="text-center">
-            <button
-              onClick={() => handleRequestOtp(otpType!)}
-              className="text-xs text-blue-500 font-bold hover:underline"
-            >
-              Resend OTP
-            </button>
           </div>
         </div>
       </Modal>
