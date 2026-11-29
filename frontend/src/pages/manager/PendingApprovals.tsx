@@ -1,5 +1,6 @@
 import { getErrorMessage } from '../../utils/errorHandler'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import {
@@ -19,6 +20,7 @@ import { formatCurrency } from '../../utils'
 import type { Shipment } from '../../types'
 
 export default function PendingApprovals() {
+    const navigate = useNavigate()
     const queryClient = useQueryClient()
     const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null)
     const [rejectionReason, setRejectionReason] = useState('')
@@ -36,10 +38,11 @@ export default function PendingApprovals() {
         mutationFn: async (id: string) => {
             return api.post(`/customer/approvals/${id}/approve`)
         },
-        onSuccess: () => {
-            toast.success('Shipment approved successfully!')
+        onSuccess: (_res, id) => {
+            toast.success('Shipment approved! Opening shipment to assign driver & partners.')
             queryClient.invalidateQueries({ queryKey: ['pendingApprovals'] })
             setSelectedShipment(null)
+            navigate(`/app/shipment/${id}`)
         },
         onError: (err: unknown) => {
             const msg = getErrorMessage(err)

@@ -1,4 +1,5 @@
 import * as marketplaceService from '../services/marketplaceService.js'
+import { ensureUserOrganization } from '../services/ecosystemSeedService.js'
 import { RFQ } from '../models/RFQ.js'
 import { PartnerQuotation } from '../models/PartnerQuotation.js'
 
@@ -8,11 +9,12 @@ export async function discoverPartners(req, res) {
 }
 
 export async function upsertMyPartnerProfile(req, res) {
-  if (!req.activeOrganizationId) {
+  const orgId = req.activeOrganizationId || await ensureUserOrganization(req.user)
+  if (!orgId) {
     return res.status(400).json({ error: { message: 'Active organization required' } })
   }
   const profile = await marketplaceService.upsertPartnerProfile({
-    organizationId: req.activeOrganizationId,
+    organizationId: orgId,
     actorId: req.user._id,
     data: req.body,
   })
@@ -20,11 +22,12 @@ export async function upsertMyPartnerProfile(req, res) {
 }
 
 export async function createRFQ(req, res) {
-  if (!req.activeOrganizationId) {
+  const orgId = req.activeOrganizationId || await ensureUserOrganization(req.user)
+  if (!orgId) {
     return res.status(400).json({ error: { message: 'Active organization required to create an RFQ' } })
   }
   const rfq = await marketplaceService.createRFQ({
-    requesterOrgId: req.activeOrganizationId,
+    requesterOrgId: orgId,
     requesterUserId: req.user._id,
     data: req.body,
   })
@@ -52,12 +55,13 @@ export async function getRFQ(req, res) {
 }
 
 export async function submitQuotation(req, res) {
-  if (!req.activeOrganizationId) {
+  const orgId = req.activeOrganizationId || await ensureUserOrganization(req.user)
+  if (!orgId) {
     return res.status(400).json({ error: { message: 'Active organization required to submit a quotation' } })
   }
   const quotation = await marketplaceService.submitQuotation({
     rfqId: req.params.rfqId,
-    partnerOrgId: req.activeOrganizationId,
+    partnerOrgId: orgId,
     submittedByUserId: req.user._id,
     data: req.body,
   })

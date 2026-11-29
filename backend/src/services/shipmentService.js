@@ -12,8 +12,12 @@ import { estimateEta, haversineKm } from '../utils/geo.js'
 import { getDrivingRoute, getRealTimeEta, getRealTimeOptimizedRoute } from './routeService.js'
 import { createWeatherTrafficAlerts } from './weatherTrafficService.js'
 import { ShipmentEvent } from '../models/ShipmentEvent.js'
+import { ShipmentParticipant } from '../models/ShipmentParticipant.js'
 import { calculateShipmentProgress, calculateEstimatedArrival, detectRouteDeviation, checkGeofenceViolations } from './gpsTrackingService.js'
 import * as pricingService from './pricingService.js'
+import { ensureUserOrganization } from './ecosystemSeedService.js'
+import { addShipmentParticipant } from './participantService.js'
+import { createRFQ } from './marketplaceService.js'
 
 export async function addLocationPing({ shipmentId, driverId, lat, lng, speedKmph, heading, ts }) {
   if (!shipmentId) {
@@ -591,6 +595,27 @@ export async function assignShipment({ shipmentId, vehicleId, driverId, actorId 
   });
 
   if (driverId) {
+    // Ensure assigned driver is registered as a participant in the Digital Shipment Passport
+    try {
+      const existingDriverParticipant = await ShipmentParticipant.findOne({
+        shipmentId: shipment._id,
+        userId: driverId,
+        role: 'DRIVER',
+      })
+      if (!existingDriverParticipant) {
+        await addShipmentParticipant({
+          shipmentId: shipment._id,
+          userId: driverId,
+          role: 'DRIVER',
+          invitedBy: actorId,
+          isCurrentResponsible: true,
+          addedReason: 'Assigned by manager',
+        })
+      }
+    } catch (partErr) {
+      console.warn('Could not register driver participant:', partErr.message)
+    }
+
     await createNotification({
       userId: driverId,
       type: 'ASSIGNMENT',
@@ -730,8 +755,73 @@ export async function prepareCustomerShipment({ customerId, data }) {
  * Create a new shipment from a customer self-service request (Finalize)
  */
 export async function createCustomerShipment({ customerId, shipmentData }) {
+  const { selectedPartners, broadcastRfq, ...cleanShipmentData } = shipmentData || {};
+
+  // Ensure exporter/customer has an organization workspace
+  const customerUser = await User.findById(customerId);
+  const exporterOrgId = customerUser ? await ensureUserOrganization(customerUser) : null;
+  if (exporterOrgId && !cleanShipmentData.organizationId) {
+    cleanShipmentData.organizationId = exporterOrgId;
+    cleanShipmentData.currentResponsibleOrgId = exporterOrgId;
+  }
+
   // 1. Create the shipment document
-  const shipment = await Shipment.create(shipmentData);
+  const shipment = await Shipment.create(cleanShipmentData);
+
+  // 1b. Register Exporter + Selected Logistics Partners in ShipmentParticipant
+  try {
+    await addShipmentParticipant({
+      shipmentId: shipment._id,
+      organizationId: exporterOrgId || undefined,
+      userId: customerId,
+      role: 'EXPORTER',
+      invitedBy: customerId,
+      isCurrentResponsible: true,
+      addedReason: 'Shipment creator (Exporter)',
+    });
+
+    if (Array.isArray(selectedPartners)) {
+      for (const p of selectedPartners) {
+        if (!p?.organizationId || !p?.role) continue;
+        await addShipmentParticipant({
+          shipmentId: shipment._id,
+          organizationId: p.organizationId,
+          role: p.role,
+          invitedBy: customerId,
+          isCurrentResponsible: false,
+          addedReason: 'Connected by exporter during order creation',
+        });
+      }
+    }
+
+    if (broadcastRfq && exporterOrgId) {
+      await createRFQ({
+        requesterOrgId: exporterOrgId,
+        requesterUserId: customerId,
+        data: {
+          shipmentId: shipment._id,
+          title: `${shipment.tradeType === 'EXPORT' ? 'Export' : 'Logistics'} RFQ for ${shipment.referenceId} (${shipment.origin?.name} → ${shipment.destination?.name})`,
+          origin: shipment.origin,
+          destination: shipment.destination,
+          cargoCategory: shipment.shipmentType || 'GENERAL',
+          cargoDescription: shipment.cargoDescription || shipment.customGoodsCategory || 'Commercial Cargo',
+          weightKg: shipment.packageDetails?.weight || 100,
+          transportModes: [shipment.transportMode || 'ROAD'],
+          visibility: 'PUBLIC',
+        },
+      });
+    }
+
+    await ShipmentEvent.create({
+      shipmentId: shipment._id,
+      type: 'SHIPMENT_CREATED',
+      description: `Shipment ${shipment.referenceId} created by exporter${Array.isArray(selectedPartners) && selectedPartners.length ? ` with ${selectedPartners.length} connected partner(s)` : ''}.`,
+      location: shipment.origin,
+      actorId: customerId,
+    });
+  } catch (ecoErr) {
+    console.warn('[ECOSYSTEM] Failed to wire participants/RFQ on shipment creation:', ecoErr.message);
+  }
 
   // 2. Audit and Notifications
   await audit({

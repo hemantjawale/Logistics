@@ -8,9 +8,11 @@ import { runDbMigrations } from './config/dbMigrations.js'
 import { registerSocketHandlers } from './sockets/index.js'
 import { setIO } from './sockets/io.js'
 import { startScheduler } from './services/schedulerService.js'
+import { ensureEcosystemSeeded } from './services/ecosystemSeedService.js'
 
 await connectDb()
 await runDbMigrations()
+await ensureEcosystemSeeded()
 
 startScheduler()
 

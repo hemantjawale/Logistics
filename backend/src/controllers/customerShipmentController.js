@@ -11,7 +11,13 @@ import { createNotification } from '../services/notificationService.js';
  */
 export async function handleCustomerCreateShipment(req, res) {
     const customerId = req.user._id;
-    const { origin, destination, packageDetails, deliveryType, goodsImages, paymentOption, pricingMode, customPrice, category, customCategory, consigneeName, consigneeContact, transportMode, businessType } = req.body;
+    const {
+        origin, destination, packageDetails, deliveryType, goodsImages,
+        paymentOption, pricingMode, customPrice, category, customCategory,
+        consigneeName, consigneeContact, transportMode, businessType,
+        tradeType, geographicType, incoterms, hsCode, originCountry,
+        destinationCountry, cargoDescription, selectedPartners, broadcastRfq
+    } = req.body;
 
     // Validate consignee contact (Indian phone number)
     const phoneRegex = /^\+91[6-9]\d{9}$/;
@@ -43,8 +49,17 @@ export async function handleCustomerCreateShipment(req, res) {
             }
         });
 
-        // Persist customer's payment choice into shipment draft
+        // Persist customer's payment choice and trade/partner connections into shipment draft
         shipmentData.paymentOption = selectedPaymentOption;
+        if (tradeType) shipmentData.tradeType = tradeType;
+        if (geographicType) shipmentData.geographicType = geographicType;
+        if (incoterms) shipmentData.incoterms = incoterms;
+        if (hsCode) shipmentData.hsCode = hsCode;
+        if (originCountry) shipmentData.originCountry = originCountry;
+        if (destinationCountry) shipmentData.destinationCountry = destinationCountry;
+        if (cargoDescription) shipmentData.cargoDescription = cargoDescription;
+        if (Array.isArray(selectedPartners)) shipmentData.selectedPartners = selectedPartners;
+        if (typeof broadcastRfq === 'boolean') shipmentData.broadcastRfq = broadcastRfq;
 
         // 2. Trigger AI Categorization
         if (goodsImages && goodsImages.length > 0) {

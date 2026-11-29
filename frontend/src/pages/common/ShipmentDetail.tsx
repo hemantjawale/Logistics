@@ -3,7 +3,7 @@ import { getErrorMessage } from '../../utils/errorHandler'
 import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, Link } from 'react-router-dom'
 import 'leaflet/dist/leaflet.css'
 
 import { api } from '../../lib/api'
@@ -18,7 +18,7 @@ import { handleApiError } from '../../utils/errorHandler'
 import { shipmentApi, documentApi, simulationApi } from '../../services/apiService'
 import ErrorDisplay from '../../components/ErrorDisplay'
 import Skeleton from '../../components/Skeleton'
-import { FileText, CheckCircle2, Zap, Navigation, BarChart3, MapPin, Settings, Radio, Trash2, Shield, Plus, Upload, Package, Clock, Star, AlertTriangle } from 'lucide-react'
+import { FileText, CheckCircle2, Zap, Navigation, BarChart3, MapPin, Settings, Radio, Trash2, Shield, Plus, Upload, Package, Clock, Star, AlertTriangle, MessageSquare, Route as RouteIcon, ArrowLeftRight, Users } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import ReviewModal from '../../components/ReviewModal'
@@ -115,6 +115,48 @@ export default function ShipmentDetail() {
     },
     enabled: !!id,
   })
+
+  const [connectOrgId, setConnectOrgId] = useState('')
+  const [connectRole, setConnectRole] = useState('FREIGHT_FORWARDER')
+  const [isConnectingPartner, setIsConnectingPartner] = useState(false)
+
+  const participantsQ = useQuery({
+    queryKey: ['shipmentParticipants', id],
+    queryFn: async () => {
+      if (!id) return []
+      const res = await api.get(`/collaboration/${id}/participants`)
+      return res.data.participants as any[]
+    },
+    enabled: !!id,
+  })
+
+  const partnersDirectoryQ = useQuery({
+    queryKey: ['marketplacePartners'],
+    queryFn: async () => {
+      const res = await api.get('/marketplace/partners')
+      return res.data.partners as any[]
+    },
+    enabled: !!user && user.role !== 'DRIVER',
+  })
+
+  async function handleConnectPartner(e: React.FormEvent) {
+    e.preventDefault()
+    if (!id || !connectOrgId) return
+    setIsConnectingPartner(true)
+    try {
+      await api.post(`/collaboration/${id}/participants`, {
+        organizationId: connectOrgId,
+        role: connectRole,
+      })
+      toast.success('Logistics partner connected to shipment!')
+      setConnectOrgId('')
+      participantsQ.refetch()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setIsConnectingPartner(false)
+    }
+  }
 
 
 
@@ -613,6 +655,41 @@ export default function ShipmentDetail() {
         </div>
       </div>
 
+      {/* One Shipment Digital Hub Navigation */}
+      <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20">
+        <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 px-2">
+          One Shipment Hub:
+        </span>
+        <Link
+          to={`/app/passport/${shipment._id}`}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-all"
+        >
+          <Shield className="h-3.5 w-3.5 text-indigo-500" />
+          Digital Passport
+        </Link>
+        <Link
+          to={`/app/collaboration/${shipment._id}`}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-all"
+        >
+          <MessageSquare className="h-3.5 w-3.5 text-blue-500" />
+          Collaboration Room
+        </Link>
+        <Link
+          to={`/app/journey/${shipment._id}`}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-all"
+        >
+          <RouteIcon className="h-3.5 w-3.5 text-emerald-500" />
+          Multimodal Journey
+        </Link>
+        <Link
+          to={`/app/handovers/${shipment._id}`}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-all"
+        >
+          <ArrowLeftRight className="h-3.5 w-3.5 text-amber-500" />
+          Custody Handovers
+        </Link>
+      </div>
+
       {/* Main Grid: Info + Map */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
@@ -643,6 +720,80 @@ export default function ShipmentDetail() {
 
         {/* Right Column: Journey Paperwork Center & Driver Info */}
         <div className="space-y-6">
+          {/* Connected Logistics Partners (One Shipment Ecosystem) */}
+          <div className="glass-card bg-white dark:bg-slate-900 border-none p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                  <Users className="h-4 w-4 text-emerald-600" />
+                </div>
+                <h3 className="text-sm font-black uppercase tracking-[0.1em]">Connected Partners</h3>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
+                {participantsQ.data?.length || 0} Active
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {participantsQ.data && participantsQ.data.length > 0 ? (
+                participantsQ.data.map((p: any) => (
+                  <div key={p._id} className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        {p.organizationId?.name || p.userId?.name || 'Partner'}
+                      </div>
+                      <div className="text-[10px] font-bold text-indigo-500 uppercase tracking-wider">
+                        {String(p.role || '').replace(/_/g, ' ')}
+                      </div>
+                    </div>
+                    {p.isCurrentResponsible && (
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600">
+                        Custody
+                      </span>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="text-xs text-slate-400 italic">No external logistics partners connected yet.</div>
+              )}
+            </div>
+
+            {(isManagerPortal || user?.role === 'CUSTOMER') && (
+              <form onSubmit={handleConnectPartner} className="pt-3 border-t border-slate-100 dark:border-white/10 space-y-2">
+                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Connect Partner to Shipment</div>
+                <select
+                  value={connectRole}
+                  onChange={(e) => setConnectRole(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-xs font-semibold"
+                >
+                  <option value="FREIGHT_FORWARDER">Freight Forwarder</option>
+                  <option value="CUSTOMS_BROKER">Customs Broker (CHA)</option>
+                  <option value="TRANSPORTER">Transporter</option>
+                  <option value="WAREHOUSE_OPERATOR">Warehouse Operator</option>
+                </select>
+                <select
+                  value={connectOrgId}
+                  onChange={(e) => setConnectOrgId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-xs"
+                >
+                  <option value="">Select verified partner...</option>
+                  {(partnersDirectoryQ.data || []).map((p: any) => (
+                    <option key={p._id} value={p.organizationId?._id}>
+                      {p.organizationId?.name} ({p.organizationId?.orgType?.replace(/_/g, ' ')})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={!connectOrgId || isConnectingPartner}
+                  className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition-all"
+                >
+                  {isConnectingPartner ? 'Connecting...' : '+ Connect Partner'}
+                </button>
+              </form>
+            )}
+          </div>
+
           {/* Customer & Consignor Information */}
           {(isManagerPortal || user?.role === 'CUSTOMER') && (
             <div className="glass-card bg-white dark:bg-slate-900 border-none p-6 shadow-xl space-y-4">

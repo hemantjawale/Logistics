@@ -18,7 +18,10 @@ import {
     ChevronRight,
     TrendingUp,
     Loader2,
-    Trash2
+    Trash2,
+    Globe,
+    Users,
+    Sparkles
 } from 'lucide-react'
 import LocationSearch from '../../components/LocationSearch'
 import { formatCurrency } from '../../utils'
@@ -55,6 +58,23 @@ export default function CustomerCreateShipment() {
     const [estimatedCost, setEstimatedCost] = useState(0)
     const [createdShipment, setCreatedShipment] = useState<Shipment | null>(null)
     const [razorpayOrder, setRazorpayOrder] = useState<RazorpayOrder | null>(null)
+
+    // Trade & Connected Partner Ecosystem state
+    const [tradeType, setTradeType] = useState<'DOMESTIC_ONLY' | 'EXPORT'>('DOMESTIC_ONLY')
+    const [incoterms, setIncoterms] = useState('FOB')
+    const [hsCode, setHsCode] = useState('')
+    const [destinationCountry, setDestinationCountry] = useState('')
+    const [availablePartners, setAvailablePartners] = useState<any[]>([])
+    const [selectedForwarderId, setSelectedForwarderId] = useState('')
+    const [selectedBrokerId, setSelectedBrokerId] = useState('')
+    const [selectedTransporterId, setSelectedTransporterId] = useState('')
+    const [broadcastRfq, setBroadcastRfq] = useState(false)
+
+    useEffect(() => {
+        api.get('/marketplace/partners')
+            .then((res) => setAvailablePartners(res.data?.partners || []))
+            .catch(() => { /* optional partner directory */ })
+    }, [])
 
     const isPhoneValid = /^(\+91)?[6-9]\d{9}$/.test(formData.consigneeContact)
 
@@ -150,7 +170,18 @@ export default function CustomerCreateShipment() {
                 deliveryType: formData.deliveryType,
                 goodsImages: formData.goodsImages,
                 consigneeName: formData.consigneeName,
-                consigneeContact: formData.consigneeContact.startsWith('+91') ? formData.consigneeContact : `+91${formData.consigneeContact}`
+                consigneeContact: formData.consigneeContact.startsWith('+91') ? formData.consigneeContact : `+91${formData.consigneeContact}`,
+                tradeType,
+                geographicType: tradeType === 'EXPORT' ? 'INTERNATIONAL' : 'DOMESTIC',
+                incoterms: tradeType === 'EXPORT' ? incoterms : undefined,
+                hsCode: tradeType === 'EXPORT' && hsCode.trim() ? hsCode.trim() : undefined,
+                destinationCountry: tradeType === 'EXPORT' && destinationCountry.trim() ? destinationCountry.trim() : undefined,
+                selectedPartners: [
+                    selectedForwarderId ? { organizationId: selectedForwarderId, role: 'FREIGHT_FORWARDER' } : null,
+                    selectedBrokerId ? { organizationId: selectedBrokerId, role: 'CUSTOMS_BROKER' } : null,
+                    selectedTransporterId ? { organizationId: selectedTransporterId, role: 'TRANSPORTER' } : null,
+                ].filter(Boolean),
+                broadcastRfq,
             }
 
             console.log('Submitting Payload:', payload)
@@ -446,6 +477,140 @@ export default function CustomerCreateShipment() {
                                     </label>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* One Shipment, One Platform: Trade & Partner Connection */}
+                        <div className="glass-card p-6 space-y-5 border border-indigo-200/60 dark:border-indigo-500/20">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h3 className="text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                                        <Users className="h-5 w-5 text-indigo-500" />
+                                        Connect Logistics Partners (Optional)
+                                    </h3>
+                                    <p className="text-xs text-slate-500">
+                                        Unify your exporter order with a Freight Forwarder, Customs Broker, and Transporter on one digital platform.
+                                    </p>
+                                </div>
+                                <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setTradeType('DOMESTIC_ONLY')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${tradeType === 'DOMESTIC_ONLY' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-slate-500'}`}
+                                    >
+                                        Domestic
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setTradeType('EXPORT')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all ${tradeType === 'EXPORT' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}
+                                    >
+                                        <Globe className="h-3.5 w-3.5" /> Export
+                                    </button>
+                                </div>
+                            </div>
+
+                            {tradeType === 'EXPORT' && (
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-500/10 border border-indigo-200/50 dark:border-indigo-500/20">
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Incoterms</label>
+                                        <select
+                                            value={incoterms}
+                                            onChange={(e) => setIncoterms(e.target.value)}
+                                            className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-semibold"
+                                        >
+                                            <option value="FOB">FOB (Free On Board)</option>
+                                            <option value="CIF">CIF (Cost, Insurance & Freight)</option>
+                                            <option value="EXW">EXW (Ex Works)</option>
+                                            <option value="DDP">DDP (Delivered Duty Paid)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">HS Code</label>
+                                        <input
+                                            value={hsCode}
+                                            onChange={(e) => setHsCode(e.target.value)}
+                                            placeholder="e.g. 3004.90"
+                                            className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Destination Country</label>
+                                        <input
+                                            value={destinationCountry}
+                                            onChange={(e) => setDestinationCountry(e.target.value)}
+                                            placeholder="e.g. UAE, Germany, USA"
+                                            className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Freight Forwarder</label>
+                                    <select
+                                        value={selectedForwarderId}
+                                        onChange={(e) => setSelectedForwarderId(e.target.value)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-medium"
+                                    >
+                                        <option value="">-- Optional / Auto --</option>
+                                        {availablePartners
+                                            .filter((p) => p.organizationId?.orgType === 'FREIGHT_FORWARDER')
+                                            .map((p) => (
+                                                <option key={p._id} value={p.organizationId._id}>
+                                                    {p.organizationId.name} ({p.organizationId.performanceMetrics?.onTimeDeliveryRate || 95}% On-Time)
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Customs Broker (CHA)</label>
+                                    <select
+                                        value={selectedBrokerId}
+                                        onChange={(e) => setSelectedBrokerId(e.target.value)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-medium"
+                                    >
+                                        <option value="">-- Optional / Auto --</option>
+                                        {availablePartners
+                                            .filter((p) => p.organizationId?.orgType === 'CUSTOMS_BROKER')
+                                            .map((p) => (
+                                                <option key={p._id} value={p.organizationId._id}>
+                                                    {p.organizationId.name} ({p.organizationId.performanceMetrics?.onTimeDeliveryRate || 96}% On-Time)
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Transporter</label>
+                                    <select
+                                        value={selectedTransporterId}
+                                        onChange={(e) => setSelectedTransporterId(e.target.value)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-medium"
+                                    >
+                                        <option value="">-- Optional / Platform Fleet --</option>
+                                        {availablePartners
+                                            .filter((p) => p.organizationId?.orgType === 'TRANSPORTER')
+                                            .map((p) => (
+                                                <option key={p._id} value={p.organizationId._id}>
+                                                    {p.organizationId.name} ({p.organizationId.performanceMetrics?.onTimeDeliveryRate || 94}% On-Time)
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={broadcastRfq}
+                                    onChange={(e) => setBroadcastRfq(e.target.checked)}
+                                    className="h-4 w-4 rounded text-indigo-600"
+                                />
+                                <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
+                                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                    Also broadcast an open RFQ to the Partner Marketplace so forwarders & brokers can submit competitive quotes
+                                </span>
+                            </label>
                         </div>
 
                         <div className="flex justify-between items-center">
