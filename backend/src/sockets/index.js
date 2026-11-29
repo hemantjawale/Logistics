@@ -1,4 +1,6 @@
 import { Shipment } from '../models/Shipment.js'
+import { ShipmentParticipant } from '../models/ShipmentParticipant.js'
+import { OrganizationMembership } from '../models/OrganizationMembership.js'
 import { User } from '../models/User.js'
 import mongoose from 'mongoose'
 import { verifyToken } from '../utils/jwt.js'
@@ -8,34 +10,81 @@ export function registerSocketHandlers(io) {
   io.use(async (socket, next) => {
     try {
       const decoded = verifyToken(socket.handshake.auth?.token)
-      const user = await User.findById(decoded.sub).select('role').lean()
+      const user = await User.findById(decoded.sub).select('role activeOrganizationId').lean()
       if (!user) return next(new Error('Unauthorized'))
       socket.data.userId = String(user._id)
       socket.data.role = user.role
+      socket.data.activeOrganizationId = user.activeOrganizationId ? String(user.activeOrganizationId) : null
       next()
     } catch { next(new Error('Unauthorized')) }
   })
-  io.on('connection', (socket) => {
+
+  io.on('connection', async (socket) => {
     if (socket.data.role === 'MANAGER') socket.join('role:MANAGER')
+    if (socket.data.role === 'ADMIN') socket.join('role:ADMIN')
     if (socket.data.userId) {
-      console.log(`[SOCKET] User ${socket.data.userId} joined room user:${socket.data.userId} (Role: ${socket.data.role})`)
       socket.join(`user:${socket.data.userId}`)
-    } else {
-      console.log('[SOCKET] User connected without ID (Guest?)')
     }
+
+    // Join active organization rooms for org-level notifications
+    try {
+      const memberships = await OrganizationMembership.find({
+        userId: socket.data.userId,
+        status: 'ACTIVE',
+      }).select('organizationId').lean()
+      for (const m of memberships) {
+        socket.join(`org:${String(m.organizationId)}`)
+      }
+    } catch { /* non-fatal */ }
 
     socket.on('join:shipment', async (payload, ack) => {
       try {
         const shipmentId = payload?.shipmentId
         if (!mongoose.isValidObjectId(shipmentId)) throw new Error('Invalid shipment')
-        const shipment = await Shipment.findById(shipmentId).select('customerId assignedDriverId').lean()
-        const allowed = shipment && (socket.data.role === 'MANAGER' ||
-          String(shipment.customerId) === socket.data.userId || String(shipment.assignedDriverId) === socket.data.userId)
-        if (!allowed) throw new Error('Forbidden')
+        const shipment = await Shipment.findById(shipmentId)
+          .select('customerId assignedDriverId createdBy organizationId')
+          .lean()
+        if (!shipment) throw new Error('Shipment not found')
+
+        const userId = socket.data.userId
+        const isDirectAllowed =
+          socket.data.role === 'ADMIN' ||
+          (socket.data.role === 'MANAGER' && !shipment.organizationId) ||
+          String(shipment.customerId) === userId ||
+          String(shipment.assignedDriverId) === userId ||
+          String(shipment.createdBy) === userId
+
+        let isParticipantAllowed = false
+        if (!isDirectAllowed) {
+          const memberships = await OrganizationMembership.find({
+            userId,
+            status: 'ACTIVE',
+          }).select('organizationId').lean()
+          const orgIds = memberships.map((m) => m.organizationId)
+
+          if (shipment.organizationId && orgIds.map(String).includes(String(shipment.organizationId))) {
+            isParticipantAllowed = true
+          } else {
+            const participant = await ShipmentParticipant.findOne({
+              shipmentId,
+              status: 'ACTIVE',
+              $or: [
+                { userId },
+                ...(orgIds.length > 0 ? [{ organizationId: { $in: orgIds } }] : []),
+              ],
+            }).select('_id').lean()
+            isParticipantAllowed = Boolean(participant)
+          }
+        }
+
+        if (!isDirectAllowed && !isParticipantAllowed) throw new Error('Forbidden')
         await socket.join('shipment:' + shipmentId)
         if (typeof ack === 'function') ack({ ok: true })
-      } catch (error) { if (typeof ack === 'function') ack({ ok: false, error: error.message }) }
+      } catch (error) {
+        if (typeof ack === 'function') ack({ ok: false, error: error.message })
+      }
     })
+
     socket.on('leave:shipment', (payload) => {
       if (payload?.shipmentId) socket.leave('shipment:' + payload.shipmentId)
     })

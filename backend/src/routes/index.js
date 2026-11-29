@@ -16,6 +16,13 @@ import { simulationRouter } from './simulation.routes.js'
 import { searchRouter } from './search.routes.js'
 import { reviewRouter } from './review.routes.js'
 import documentRegenerateRouter from './documentRegenerate.routes.js'
+import { organizationRouter } from './organization.routes.js'
+import { passportRouter } from './passport.routes.js'
+import { collaborationRouter } from './collaboration.routes.js'
+import { transportLegRouter } from './transportLeg.routes.js'
+import { handoverRouter } from './handover.routes.js'
+import { marketplaceRouter } from './marketplace.routes.js'
+import { operationsRouter } from './operations.routes.js'
 
 export const apiRouter = Router()
 
@@ -36,4 +43,11 @@ apiRouter.use('/simulation', simulationRouter)
 apiRouter.use('/search', searchRouter)
 apiRouter.use('/reviews', reviewRouter)
 apiRouter.use('/documents', documentRegenerateRouter)
+apiRouter.use('/organizations', organizationRouter)
+apiRouter.use('/passport', passportRouter)
+apiRouter.use('/collaboration', collaborationRouter)
+apiRouter.use('/transport', transportLegRouter)
+apiRouter.use('/handovers', handoverRouter)
+apiRouter.use('/marketplace', marketplaceRouter)
+apiRouter.use('/operations', operationsRouter)
 

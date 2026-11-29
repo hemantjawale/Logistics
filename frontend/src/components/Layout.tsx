@@ -19,7 +19,11 @@ import {
   PlusCircle,
   ScrollText,
   Zap,
-  UserPlus
+  UserPlus,
+  Building2,
+  Store,
+  Radar,
+  ArrowLeftRight
 } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
@@ -117,7 +121,20 @@ export function Layout() {
       )
     }
 
-    // 3. System
+    // 3. Connected Ecosystem (LogiTHON 2026)
+    if (role !== 'DRIVER') {
+      sections.push({
+        title: 'Connected Ecosystem',
+        items: [
+          { to: '/app/control-tower', label: 'Control Tower', icon: Radar },
+          { to: '/app/marketplace', label: 'Marketplace & RFQs', icon: Store },
+          { to: '/app/handovers', label: 'Handovers', icon: ArrowLeftRight },
+          { to: '/app/organizations', label: 'Organizations', icon: Building2 },
+        ]
+      })
+    }
+
+    // 4. System
     sections.push({
       title: 'System',
       items: [

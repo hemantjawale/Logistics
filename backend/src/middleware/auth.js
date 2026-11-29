@@ -1,5 +1,7 @@
 import { verifyToken } from '../utils/jwt.js'
 import { User } from '../models/User.js'
+import { OrganizationMembership } from '../models/OrganizationMembership.js'
+import mongoose from 'mongoose'
 
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization
@@ -18,6 +20,30 @@ export async function requireAuth(req, res, next) {
     }
 
     req.user = user
+
+    // Resolve active organization context from header or user profile
+    const headerOrgId = req.headers['x-organization-id']
+    const candidateOrgId =
+      headerOrgId && mongoose.isValidObjectId(headerOrgId)
+        ? headerOrgId
+        : user.activeOrganizationId
+
+    if (candidateOrgId) {
+      const membership = await OrganizationMembership.findOne({
+        userId: user._id,
+        organizationId: candidateOrgId,
+        status: 'ACTIVE',
+      })
+        .populate('organizationId', 'name orgType verificationStatus isActive logo')
+        .lean()
+
+      if (membership && membership.organizationId?.isActive !== false) {
+        req.activeOrganizationId = String(membership.organizationId._id)
+        req.activeOrganization = membership.organizationId
+        req.orgMembership = membership
+      }
+    }
+
     next()
   } catch {
     return res.status(401).json({ error: { message: 'Invalid token' } })

@@ -2,6 +2,23 @@ import mongoose from 'mongoose'
 
 export const USER_ROLES = ['MANAGER', 'DRIVER', 'CUSTOMER', 'ADMIN']
 
+// Extended stakeholder roles for multi-org platform
+export const STAKEHOLDER_ROLES = [
+  'PLATFORM_ADMIN',
+  'ORG_ADMIN',
+  'EXPORTER',
+  'IMPORTER',
+  'FREIGHT_FORWARDER',
+  'CUSTOMS_BROKER',
+  'TRANSPORTER',
+  'WAREHOUSE_OPERATOR',
+  'CARRIER_OPERATOR',
+  'CONSIGNEE',
+  'FLEET_MANAGER',
+  'FINANCE_MANAGER',
+  'OPERATIONS_MANAGER',
+]
+
 export const DRIVER_APPROVAL_STATUS = ['PENDING', 'APPROVED', 'REJECTED']
 
 const userSchema = new mongoose.Schema(
@@ -67,7 +84,11 @@ const userSchema = new mongoose.Schema(
       licenseBack: { type: String },
       panCard: { type: String },
       medicalCertificate: { type: String }
-    }
+    },
+
+    // Multi-organization support (LogiTHON 2026)
+    activeOrganizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', index: true },
+    defaultOrganizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization' },
   },
   { timestamps: true }
 )

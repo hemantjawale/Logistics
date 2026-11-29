@@ -1,5 +1,5 @@
 import type { GeoJsonObject } from 'geojson'
-export type Role = 'MANAGER' | 'DRIVER' | 'CUSTOMER'
+export type Role = 'MANAGER' | 'DRIVER' | 'CUSTOMER' | 'ADMIN'
 
 export type ShipmentStatus = 'CREATED' | 'ASSIGNED' | 'DISPATCHED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELAYED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CLOSED' | 'CANCELLED'
 

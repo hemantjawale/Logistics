@@ -7,6 +7,7 @@ import NotificationDropdown from './NotificationDropdown'
 import { SimulationToggle } from './SimulationToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { GlobalSearch } from './GlobalSearch' // Added import for GlobalSearch
+import { OrgSwitcher } from './OrgSwitcher'
 
 interface TopNavProps {
   onOpenMenu?: () => void
@@ -115,6 +116,8 @@ export function TopNav({ onOpenMenu, onToggleSidebar, onMouseEnterSidebar, onMou
           )}
 
           <ThemeToggle className="h-10 px-3 flex items-center justify-center" />
+
+          {user && <OrgSwitcher />}
 
           {user && <NotificationDropdown />}
 

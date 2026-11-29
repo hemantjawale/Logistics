@@ -10,9 +10,13 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
+  const activeOrgId = localStorage.getItem('activeOrganizationId')
+  config.headers = config.headers ?? {}
   if (token) {
-    config.headers = config.headers ?? {}
     config.headers.Authorization = `Bearer ${token}`
+  }
+  if (activeOrgId) {
+    config.headers['x-organization-id'] = activeOrgId
   }
   return config
 })

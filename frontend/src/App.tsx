@@ -31,6 +31,14 @@ const Profile = lazy(() => import('./pages/common/Profile'))
 const OnboardingHub = lazy(() => import('./pages/manager/onboarding/OnboardingHub'))
 const VehicleOnboarding = lazy(() => import('./pages/manager/onboarding/VehicleOnboarding'))
 const DriverOnboarding = lazy(() => import('./pages/manager/onboarding/DriverOnboarding'))
+const ShipmentPassport = lazy(() => import('./pages/common/ShipmentPassport'))
+const PublicPassportVerify = lazy(() => import('./pages/common/PublicPassportVerify'))
+const CollaborationRoom = lazy(() => import('./pages/common/CollaborationRoom'))
+const JourneyBuilder = lazy(() => import('./pages/common/JourneyBuilder'))
+const HandoverManagement = lazy(() => import('./pages/common/HandoverManagement'))
+const Organizations = lazy(() => import('./pages/common/Organizations'))
+const Marketplace = lazy(() => import('./pages/common/Marketplace'))
+const ControlTower = lazy(() => import('./pages/common/ControlTower'))
 import { getAppType } from './utils/subdomainUtils'
 import VapiWidget from './components/VapiWidget'
 
@@ -56,6 +64,7 @@ export default function App() {
         />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify/shipment/:referenceId" element={<PublicPassportVerify />} />
         {/* Managers cannot register; they must be seeded/created by admins */}
         <Route
           path="/register"
@@ -217,6 +226,16 @@ export default function App() {
           />
           <Route path="profile" element={<Profile />} />
           <Route path="notifications" element={<Notifications />} />
+
+          {/* LogiTHON 2026 Enterprise Ecosystem Routes */}
+          <Route path="passport/:id" element={<ShipmentPassport />} />
+          <Route path="collaboration/:id" element={<CollaborationRoom />} />
+          <Route path="journey/:id" element={<JourneyBuilder />} />
+          <Route path="handovers" element={<HandoverManagement />} />
+          <Route path="handovers/:id" element={<HandoverManagement />} />
+          <Route path="organizations" element={<Organizations />} />
+          <Route path="marketplace" element={<Marketplace />} />
+          <Route path="control-tower" element={<ControlTower />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

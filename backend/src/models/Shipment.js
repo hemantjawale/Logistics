@@ -5,6 +5,14 @@ export const SHIPMENT_STATUS = ['CREATED', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'
 // Keep values India-centric for hackathon demo.
 export const SHIPMENT_TYPES = ['KIRANA', 'DAWAI', 'KAPDA', 'DAIRY', 'AUTO_PARTS', 'ELECTRONICS']
 
+// LogiTHON 2026 — Extended classifications
+export const GEOGRAPHIC_TYPES = ['DOMESTIC', 'INTERNATIONAL']
+export const TRADE_TYPES = ['IMPORT', 'EXPORT', 'DOMESTIC_ONLY']
+export const BUSINESS_TYPES_EXTENDED = ['B2B', 'B2C', 'C2C']
+export const DELIVERY_TYPES = ['STANDARD', 'EXPRESS', 'SCHEDULED', 'MULTI_STOP']
+export const FREIGHT_TYPES = ['FTL', 'LTL', 'FCL', 'LCL', 'PARCEL', 'BULK', 'GENERAL']
+export const CARGO_HANDLING = ['GENERAL', 'COLD_CHAIN', 'FRAGILE', 'PERISHABLE', 'TEMPERATURE_SENSITIVE', 'HIGH_VALUE']
+
 const pointSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
@@ -166,6 +174,66 @@ const shipmentSchema = new mongoose.Schema(
     deliveryStartOtp: { type: String },
     deliveryCompleteOtp: { type: String },
     otpGeneratedAt: { type: Date },
+
+    // ======= LogiTHON 2026 — Multi-org & Digital Shipment Passport =======
+    
+    // Organization ownership
+    organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', index: true },
+
+    // Extended classifications
+    geographicType: { type: String, enum: ['DOMESTIC', 'INTERNATIONAL'], default: 'DOMESTIC', index: true },
+    tradeType: { type: String, enum: ['IMPORT', 'EXPORT', 'DOMESTIC_ONLY'], default: 'DOMESTIC_ONLY', index: true },
+    deliveryClassification: { type: String, enum: ['STANDARD', 'EXPRESS', 'SCHEDULED', 'MULTI_STOP'], default: 'STANDARD' },
+    freightType: { type: String, enum: ['FTL', 'LTL', 'FCL', 'LCL', 'PARCEL', 'BULK', 'GENERAL'], default: 'GENERAL' },
+    cargoHandling: { type: String, enum: ['GENERAL', 'COLD_CHAIN', 'FRAGILE', 'PERISHABLE', 'TEMPERATURE_SENSITIVE', 'HIGH_VALUE'], default: 'GENERAL' },
+
+    // Extended cargo details
+    cargoDescription: { type: String },
+    cargoCategory: { type: String },
+    numberOfPackages: { type: Number },
+    specialHandlingRequirements: [{ type: String }],
+    shipmentPriority: { type: String, enum: ['LOW', 'NORMAL', 'HIGH', 'URGENT'], default: 'NORMAL' },
+    estimatedDeliveryDate: { type: Date },
+
+    // International-specific
+    originCountry: { type: String },
+    destinationCountry: { type: String },
+    hsCode: { type: String }, // Harmonized System code
+    declaredValue: { type: Number },
+    declaredValueCurrency: { type: String, default: 'INR' },
+    incoterms: { type: String }, // e.g., FOB, CIF, EXW
+
+    // Temperature requirements (cold-chain)
+    temperatureRange: {
+      min: { type: Number },
+      max: { type: Number },
+      unit: { type: String, default: 'C' },
+    },
+
+    // Container (FCL/LCL)
+    containerInfo: {
+      containerNumber: { type: String },
+      containerType: { type: String }, // 20GP, 40GP, 40HC, etc.
+      sealNumber: { type: String },
+    },
+
+    // Multi-leg support
+    isMultiLeg: { type: Boolean, default: false },
+    totalLegs: { type: Number, default: 1 },
+    currentLegNumber: { type: Number, default: 1 },
+    currentResponsibleOrgId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', index: true },
+
+    // Financial summary
+    totalEstimatedCost: { type: Number },
+    totalActualCost: { type: Number },
+
+    // QR code for passport
+    passportQrData: { type: String },
+
+    // Shipment closure
+    closedAt: { type: Date },
+    closedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    closureNotes: { type: String },
 
     // Journey Paperwork Automation
     journeyPaperwork: {
