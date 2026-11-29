@@ -14,7 +14,7 @@ export const useDateTimeFormatter = () => {
         if (!isoDate) return '—';
         try {
           return new Date(isoDate).toLocaleString();
-        } catch (error) {
+        } catch {
           console.warn('Invalid date provided to formatDate:', isoDate);
           return 'Invalid Date';
         }
@@ -31,7 +31,7 @@ export const useDateTimeFormatter = () => {
           if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
           if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
           return `${Math.floor(diffInSeconds / 86400)} days ago`;
-        } catch (error) {
+        } catch {
           console.warn('Invalid date provided to formatToTimeAgo:', isoDate);
           return 'Invalid Date';
         }

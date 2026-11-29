@@ -227,7 +227,7 @@ export default function Drivers() {
                         setIsModalOpen(false);
                         driversQ.refetch();
                         alert('Driver onboarded successfully!');
-                    } catch (err) {
+                    } catch {
                         alert('Failed to onboard driver');
                     }
                 }} className="space-y-6 max-h-[70vh] overflow-y-auto px-1">

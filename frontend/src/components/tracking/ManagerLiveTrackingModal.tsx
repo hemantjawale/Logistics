@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation';
+import { Fragment, useState } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
 import { X, Activity, Shield, AlertTriangle, Zap, Truck, Phone, MessageSquare, Camera, FileText, ChevronDown } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../lib/api';
 import EnhancedTrackingMap from '../EnhancedTrackingMap';
-import { useAuth } from '../../auth/AuthContext';
 
 interface ManagerLiveTrackingModalProps {
     shipmentId: string | null;
@@ -13,8 +13,7 @@ interface ManagerLiveTrackingModalProps {
 }
 
 export default function ManagerLiveTrackingModal({ shipmentId, onClose }: ManagerLiveTrackingModalProps) {
-    const { socket } = useAuth();
-    const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number } | null>(null);
+    const liveLocation = useLiveShipmentLocation(shipmentId);
     const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
         'analytics': true,
         'events': true,
@@ -31,19 +30,7 @@ export default function ManagerLiveTrackingModal({ shipmentId, onClose }: Manage
         refetchInterval: 3000, // More frequent for managers
     });
 
-    useEffect(() => {
-        if (!socket || !shipmentId) return;
 
-        socket.emit('join-shipment', shipmentId);
-        socket.on('location-update', (location: { lat: number; lng: number }) => {
-            setLiveLocation(location);
-        });
-
-        return () => {
-            socket.emit('leave-shipment', shipmentId);
-            socket.off('location-update');
-        };
-    }, [socket, shipmentId]);
 
     const toggleSection = (section: string) => {
         setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -267,11 +254,11 @@ export default function ManagerLiveTrackingModal({ shipmentId, onClose }: Manage
                                                             >
                                                                 <div className="p-3 space-y-2 border-t border-slate-700">
                                                                     <div className="text-[9px] text-slate-400 font-bold uppercase">Registration</div>
-                                                                    <div className="text-sm font-black text-white">{data.shipment.assignedVehicle?.registrationNumber || 'N/A'}</div>
+                                                                    <div className="text-sm font-black text-white">{data.shipment.assignedVehicle?.plateNumber || 'N/A'}</div>
                                                                     <div className="text-[9px] text-slate-400 font-bold uppercase mt-2">Type</div>
                                                                     <div className="text-sm font-bold text-slate-300">{data.shipment.assignedVehicle?.type || 'N/A'}</div>
                                                                     <div className="text-[9px] text-slate-400 font-bold uppercase mt-2">Capacity</div>
-                                                                    <div className="text-sm font-bold text-slate-300">{data.shipment.assignedVehicle?.capacity || '--'} kg</div>
+                                                                    <div className="text-sm font-bold text-slate-300">{data.shipment.assignedVehicle?.capacityKg || '--'} kg</div>
                                                                 </div>
                                                             </motion.div>
                                                         )}

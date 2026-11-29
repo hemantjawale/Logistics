@@ -11,6 +11,8 @@ export type Point = {
 export type Shipment = {
   _id: string
   referenceId: string
+  transportMode?: 'ROAD' | 'RAIL' | 'SEA'
+  businessType?: 'B2B' | 'B2C' | 'C2C'
   origin: Point
   destination: Point
   shipmentType?: 'KIRANA' | 'DAWAI' | 'KAPDA' | 'DAIRY' | 'AUTO_PARTS' | 'ELECTRONICS'

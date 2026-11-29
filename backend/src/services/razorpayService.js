@@ -3,16 +3,17 @@ import crypto from 'crypto'
 import { env } from '../config/env.js'
 
 // Initialize Razorpay instance
-const razorpay = new Razorpay({
+const razorpay = env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET ? new Razorpay({
     key_id: env.RAZORPAY_KEY_ID,
     key_secret: env.RAZORPAY_KEY_SECRET
-})
+}) : null
 
 /**
  * Create a Razorpay order for shipment payment
  */
 export async function createShipmentOrder({ shipmentId, actualAmount, chargedAmount = 1, customerId }) {
     try {
+        if (!razorpay) throw new Error('Payment gateway is not configured')
         const options = {
             amount: chargedAmount * 100, // Amount in paise (₹1 = 100 paise)
             currency: 'INR',
@@ -46,6 +47,7 @@ export async function createShipmentOrder({ shipmentId, actualAmount, chargedAmo
  */
 export function verifyPaymentSignature({ orderId, paymentId, signature }) {
     try {
+        if (!razorpay) throw new Error('Payment gateway is not configured')
         const text = `${orderId}|${paymentId}`
         const generated_signature = crypto
             .createHmac('sha256', env.RAZORPAY_KEY_SECRET)
@@ -64,6 +66,7 @@ export function verifyPaymentSignature({ orderId, paymentId, signature }) {
  */
 export async function fetchPaymentDetails(paymentId) {
     try {
+        if (!razorpay) throw new Error('Payment gateway is not configured')
         const payment = await razorpay.payments.fetch(paymentId)
         return {
             id: payment.id,
@@ -148,6 +151,7 @@ export async function createDriverPayout({ amount, upiId, driverId, withdrawalId
  */
 export async function fetchPayoutStatus(payoutId) {
     try {
+        if (!razorpay) throw new Error('Payment gateway is not configured')
         const payout = await razorpay.payouts.fetch(payoutId)
         return {
             id: payout.id,
@@ -171,6 +175,7 @@ export async function fetchPayoutStatus(payoutId) {
  */
 export async function refundPayment({ paymentId, amount, reason }) {
     try {
+        if (!razorpay) throw new Error('Payment gateway is not configured')
         const refund = await razorpay.payments.refund(paymentId, {
             amount: amount * 100, // Amount in paise
             notes: {

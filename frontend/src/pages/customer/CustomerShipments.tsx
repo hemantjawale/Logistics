@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, Package, LayoutGrid, LayoutList, ChevronLeft, ChevronRight, Plus, ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -36,9 +36,6 @@ export default function CustomerShipments() {
         }
     })
 
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch, activeTab])
 
     if (isError) return <ErrorDisplay message="Unable to fetch your shipment logs." onRetry={refetch} />
 
@@ -91,14 +88,14 @@ export default function CustomerShipments() {
             {/* Tab Navigation */}
             <div className="flex items-center gap-8 border-b border-slate-100 dark:border-white/5 px-2">
                 <button
-                    onClick={() => setActiveTab('active')}
+                    onClick={() => { setActiveTab('active'); setPage(1) }}
                     className={`pb-4 text-xs font-black uppercase tracking-widest transition-all relative ${activeTab === 'active' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                     Active Movements
                     {activeTab === 'active' && <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-blue-600 rounded-t-full" />}
                 </button>
                 <button
-                    onClick={() => setActiveTab('past')}
+                    onClick={() => { setActiveTab('past'); setPage(1) }}
                     className={`pb-4 text-xs font-black uppercase tracking-widest transition-all relative ${activeTab === 'past' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                     Past Shipments
@@ -111,7 +108,7 @@ export default function CustomerShipments() {
                 <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                 <input
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => { setSearch(e.target.value); setPage(1) }}
                     placeholder="Enter Tracking ID or destination to find your package..."
                     className="w-full bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-white/5 rounded-[3rem] pl-16 pr-8 py-5 text-lg font-medium focus:outline-none focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 transition-all shadow-sm group-hover:shadow-md dark:text-white"
                 />

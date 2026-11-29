@@ -1,8 +1,11 @@
+import { createPortal } from 'react-dom';
 import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap, GeoJSON, ZoomControl, ScaleControl, AttributionControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Maximize2, Minimize2, Navigation2, Target, Layers, Map as MapIcon } from 'lucide-react';
+import AnimatedVehicleMarker from './tracking/AnimatedVehicleMarker';
+import MapResizeObserver from './tracking/MapResizeObserver';
 import type { Shipment, LocationPing } from '../types';
 
 
@@ -38,26 +41,26 @@ interface EnhancedTrackingMapProps {
   liveLocation?: { lat: number; lng: number } | null;
 }
 
-function MapUpdater({ center, zoom, bounds }: { center?: [number, number], zoom?: number, bounds?: L.LatLngBoundsExpression }) {
+function MapUpdater({ center, bounds, fitRequest, follow }: { center: [number, number] | null; bounds: L.LatLngBounds; fitRequest: number; follow: boolean }) {
   const map = useMap();
-  const [hasInitialized, setHasInitialized] = useState(false);
-
+  const initialized = useRef(false);
+  const lastFit = useRef(fitRequest);
+  const lat = center?.[0];
+  const lng = center?.[1];
   useEffect(() => {
-    if (hasInitialized) return;
-
-    if (bounds) {
-      map.fitBounds(bounds, { padding: [50, 50], animate: true });
-      setHasInitialized(true);
-    } else if (center) {
-      map.setView(center, zoom || 13, { animate: true });
-      setHasInitialized(true);
+    if (!initialized.current || lastFit.current !== fitRequest) {
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+      initialized.current = true;
+      lastFit.current = fitRequest;
+    } else if (follow && lat !== undefined && lng !== undefined && !map.getBounds().pad(-0.2).contains([lat, lng])) {
+      map.panTo([lat, lng], { animate: true, duration: 0.5 });
     }
-  }, [center, zoom, bounds, map, hasInitialized]);
-
+  }, [map, lat, lng, bounds, fitRequest, follow]);
   return null;
 }
 
 export default function EnhancedTrackingMap({ shipment, locations, liveLocation }: EnhancedTrackingMapProps) {
+  const [fitRequest, setFitRequest] = useState(0);
   const [followMode, setFollowMode] = useState(true);
   const [mapType, setMapType] = useState<'light' | 'dark' | 'satellite'>('light');
   const [isExpanded, setIsExpanded] = useState(false);
@@ -68,7 +71,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
   const historyCoords: [number, number][] = locations.map(l => [l.lat, l.lng]);
   const currentCoords: [number, number] | null = liveLocation
     ? [liveLocation.lat, liveLocation.lng]
-    : (locations.length > 0 ? [locations[locations.length - 1].lat, locations[locations.length - 1].lng] : null);
+    : shipment.currentLocation ? [shipment.currentLocation.lat, shipment.currentLocation.lng] : (locations.length > 0 ? [locations[locations.length - 1].lat, locations[locations.length - 1].lng] : null);
 
   const tileUrls = {
     light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -80,20 +83,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
   if (currentCoords) bounds.extend(currentCoords);
   historyCoords.forEach(c => bounds.extend(c));
 
-  // Function to fit bounds to show all relevant points
-  const fitToBounds = () => {
-    const mapBounds = L.latLngBounds([origin, destination]);
-    if (currentCoords) mapBounds.extend(currentCoords);
-    historyCoords.forEach(c => mapBounds.extend(c));
-
-    // Add padding to the bounds
-    mapBounds.pad(0.1);
-
-    // This will be handled by the MapUpdater component
-    return mapBounds;
-  };
-
-  return (
+  const content = (
     <div className={`glass-card overflow-hidden p-0 relative border-none shadow-2xl rounded-3xl group transition-all duration-300 ${isExpanded ? 'fixed inset-4 z-[2000] h-[calc(100vh-2rem)]' : 'h-[500px]'}`}>
 
       {/* Expanded Backdrop for Blur Effect if needed */}
@@ -156,7 +146,8 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
         {/* Fit to Route Button */}
         <button
           onClick={() => {
-            fitToBounds();
+            setFollowMode(false);
+            setFitRequest(value => value + 1);
             // This will be handled by the MapUpdater component
           }}
           className="p-2.5 bg-white/90 dark:bg-slate-900/90 rounded-xl shadow-lg border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:text-blue-500 hover:scale-105 transition-all"
@@ -170,6 +161,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
         center={currentCoords || origin}
         zoom={13}
         zoomControl={false}
+        attributionControl={false}
         style={{ height: '100%', width: '100%', background: '#f8fafc' }}
       >
         <TileLayer
@@ -182,11 +174,8 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
         <ScaleControl imperial={true} />
         <AttributionControl position="bottomleft" prefix="" />
 
-        {followMode && currentCoords ? (
-          <MapUpdater center={currentCoords} zoom={15} />
-        ) : !liveLocation && (
-          <MapUpdater bounds={bounds} />
-        )}
+        <MapResizeObserver />
+        <MapUpdater key={shipment._id} center={currentCoords} bounds={bounds} fitRequest={fitRequest} follow={followMode} />
 
         <Marker position={origin} icon={originIcon}>
           <Popup className="custom-popup">
@@ -211,7 +200,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
         )}
 
         {currentCoords && (
-          <Marker position={currentCoords} icon={truckIcon}>
+          <AnimatedVehicleMarker key={shipment._id} position={currentCoords} icon={truckIcon}>
             <Popup className="custom-popup">
               <div className="p-2">
                 <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1">
@@ -222,7 +211,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
                 </div>
               </div>
             </Popup>
-          </Marker>
+          </AnimatedVehicleMarker>
         )}
 
         {shipment.routeGeoJson ? (
@@ -242,4 +231,5 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
       </MapContainer>
     </div>
   );
+  return isExpanded ? createPortal(content, document.body) : content;
 }

@@ -50,7 +50,7 @@ export default function EnhancedTrackingDashboard() {
 
   // Fetch fleet positions
   const fleetQuery = useQuery({
-    queryKey: ['fleetPositions'],
+    queryKey: ['fleetPositions', 'dashboard'],
     queryFn: async () => {
       const res = await api.get('/shipments/fleet/positions');
       return res.data as FleetPosition;
@@ -103,23 +103,23 @@ export default function EnhancedTrackingDashboard() {
 
 
   // Filter active shipments
-  const activeShipments = shipmentsQuery.data!.filter(s =>
+  const activeShipments = (shipmentsQuery.data ?? []).filter(s =>
     ['CREATED', 'ASSIGNED', 'PICKED_UP', 'DISPATCHED', 'IN_TRANSIT', 'DELAYED', 'OUT_FOR_DELIVERY'].includes(s.status)
   )
 
   // Calculate statistics
   const stats = {
-    totalShipments: shipmentsQuery.data!.length,
+    totalShipments: (shipmentsQuery.data ?? []).length,
     inTransit: activeShipments.length,
-    deliveredToday: shipmentsQuery.data!.filter(s =>
+    deliveredToday: (shipmentsQuery.data ?? []).filter(s =>
       s.status === 'DELIVERED' &&
       new Date(s.updatedAt).toDateString() === new Date().toDateString()
     ).length,
-    onTimeRate: shipmentsQuery.data!
+    onTimeRate: (shipmentsQuery.data ?? [])
       ? Math.round(
-        (shipmentsQuery.data!.filter(s =>
+        ((shipmentsQuery.data ?? []).filter(s =>
           s.predictedEta && new Date(s.predictedEta) >= new Date(s.eta || 0)
-        ).length / shipmentsQuery.data!.length) * 100
+        ).length / (shipmentsQuery.data ?? []).length) * 100
       ) || 0
       : 0
   };
@@ -345,7 +345,7 @@ export default function EnhancedTrackingDashboard() {
           <div className="glass-card">
             <h2 className="font-medium mb-3">Fleet Positions</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {fleetQuery.data!.vehicles.map((vehiclePos) => (
+              {(fleetQuery.data?.vehicles ?? []).map((vehiclePos) => (
                 <div
                   key={vehiclePos.vehicle._id}
                   className="p-4 rounded-xl border border-slate-200/60 dark:border-white/10"
@@ -390,7 +390,7 @@ export default function EnhancedTrackingDashboard() {
                 </div>
               ))}
 
-              {!fleetQuery.isLoading && fleetQuery.data!.vehicles.length === 0 && (
+              {!fleetQuery.isLoading && (fleetQuery.data?.vehicles ?? []).length === 0 && (
                 <div className="col-span-full p-4 text-center text-sm text-slate-500 dark:text-white/60">
                   No vehicles with GPS data available
                 </div>
@@ -405,7 +405,7 @@ export default function EnhancedTrackingDashboard() {
 
             <div style={{ height: 600 }}>
               <FleetTrackingMap
-                vehicles={fleetQuery.data!.vehicles.map(v => ({
+                vehicles={(fleetQuery.data?.vehicles ?? []).map(v => ({
                   _id: v.vehicle._id,
                   type: 'TRUCK', // Default type if not available
                   plateNumber: v.vehicle.plateNumber,

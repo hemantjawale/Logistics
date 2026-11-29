@@ -11,7 +11,7 @@ import { createNotification } from '../services/notificationService.js';
  */
 export async function handleCustomerCreateShipment(req, res) {
     const customerId = req.user._id;
-    const { origin, destination, packageDetails, deliveryType, goodsImages, paymentOption, pricingMode, customPrice, category, customCategory, consigneeName, consigneeContact } = req.body;
+    const { origin, destination, packageDetails, deliveryType, goodsImages, paymentOption, pricingMode, customPrice, category, customCategory, consigneeName, consigneeContact, transportMode, businessType } = req.body;
 
     // Validate consignee contact (Indian phone number)
     const phoneRegex = /^\+91[6-9]\d{9}$/;
@@ -20,7 +20,7 @@ export async function handleCustomerCreateShipment(req, res) {
     }
 
     // Default to PAY_NOW to preserve existing behaviour if client doesn't send this field
-    const selectedPaymentOption = paymentOption === 'PAY_LATER' ? 'PAY_LATER' : 'PAY_NOW';
+    const selectedPaymentOption = paymentOption === 'PAY_LATER' || (transportMode && transportMode !== 'ROAD') ? 'PAY_LATER' : 'PAY_NOW';
 
     try {
         // 1. Prepare the shipment data (includes auto-assignment calculation and price)
@@ -37,7 +37,9 @@ export async function handleCustomerCreateShipment(req, res) {
                 category,
                 customCategory,
                 consigneeName,
-                consigneeContact
+                consigneeContact,
+                transportMode,
+                businessType
             }
         });
 
@@ -100,7 +102,7 @@ export async function handleCustomerCreateShipment(req, res) {
         });
     } catch (error) {
         console.error('Error preparing shipment:', error);
-        res.status(error.statusCode || 500).json({
+        res.status(error.name === 'ZodError' ? 400 : error.statusCode || 500).json({
             error: error.message || 'Internal Server Error'
         });
     }
@@ -141,10 +143,11 @@ export async function approveCustomerShipment(req, res) {
         return res.status(400).json({ error: 'Cannot approve unpaid shipment' });
     }
 
+    if (shipment.approvalStatus !== 'PENDING_APPROVAL') return res.status(409).json({ error: 'Shipment has already been reviewed' });
     shipment.approvalStatus = 'APPROVED';
     shipment.approvedBy = managerId;
     shipment.approvedAt = new Date();
-    shipment.status = 'ASSIGNED'; // Move to active lifecycle
+    shipment.status = shipment.assignedDriverId && shipment.assignedVehicleId ? 'ASSIGNED' : 'CREATED'; // Move to active lifecycle
     await shipment.save();
 
     await audit({
@@ -183,6 +186,8 @@ export async function rejectCustomerShipment(req, res) {
     const shipment = await Shipment.findById(id);
     if (!shipment) return res.status(404).json({ error: 'Shipment not found' });
 
+    if (shipment.approvalStatus !== 'PENDING_APPROVAL') return res.status(409).json({ error: 'Shipment has already been reviewed' });
+    if (typeof reason !== 'string' || !reason.trim()) return res.status(400).json({ error: 'A rejection reason is required' });
     shipment.approvalStatus = 'REJECTED';
     shipment.rejectionReason = reason;
     shipment.status = 'CANCELLED';

@@ -18,7 +18,7 @@ export function formatDate(dateString: string | undefined): string {
   
   try {
     return new Date(dateString).toLocaleString();
-  } catch (error) {
+  } catch {
     console.warn('Invalid date provided to formatDate:', dateString);
     return 'Invalid Date';
   }

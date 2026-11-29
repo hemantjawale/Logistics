@@ -1,5 +1,5 @@
+import LogisticsServices from './LogisticsServices'
 import { Link } from 'react-router-dom'
-import Spline from '@splinetool/react-spline'
 import { User, Truck } from 'lucide-react'
 
 import { useAuth } from '../../auth/AuthContext'
@@ -10,9 +10,9 @@ export default function Landing() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
-      {/* Full-screen Spline (background) */}
-      <div className="pointer-events-none absolute inset-0">
-        <Spline scene="https://prod.spline.design/5cLwKcSw92RaWGEv/scene.splinecode" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-28 h-96 overflow-hidden opacity-20 dark:opacity-15">
+        <div className="absolute inset-x-0 bottom-12 border-b-2 border-dashed border-indigo-400" />
+        <div className="landing-vehicle absolute bottom-12 text-indigo-600 dark:text-cyan-400"><Truck size={100} strokeWidth={1.3} /></div>
       </div>
 
       {/* Readability overlays */}
@@ -120,6 +120,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
+        <LogisticsServices />
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-8 text-xs text-slate-500 dark:text-white/50">

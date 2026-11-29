@@ -1,5 +1,4 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import LandingPage from './pages/LandingPage';
 import QuoteForm from './pages/QuoteForm';
@@ -13,13 +12,15 @@ function App() {
       <Toaster position="top-right" />
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/quote" element={<QuoteForm />} />
+        <Route path="/quote" element={<RequireSession><QuoteForm /></RequireSession>} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<RequireSession><Dashboard /></RequireSession>} />
       </Routes>
     </Router>
   );
 }
 
 export default App;
+
+function RequireSession({ children }: { children: React.ReactNode }) { return localStorage.getItem('international_token') ? children : <Navigate to="/login" replace />; }

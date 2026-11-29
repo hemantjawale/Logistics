@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Truck, X, LayoutGrid, LayoutList, ChevronLeft, ChevronRight, Filter, Zap } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -40,9 +40,6 @@ export default function ManagerShipments() {
         placeholderData: (previousData) => previousData
     })
 
-    useEffect(() => {
-        setPage(1)
-    }, [status, type, activeTab])
 
     if (isError) return <ErrorDisplay message="Cloud synchronization failed." onRetry={refetch} />
 
@@ -95,14 +92,14 @@ export default function ManagerShipments() {
             {/* Tab Navigation */}
             <div className="flex items-center gap-8 border-b border-slate-100 dark:border-white/5 px-2">
                 <button
-                    onClick={() => setActiveTab('active')}
+                    onClick={() => { setActiveTab('active'); setPage(1) }}
                     className={`pb - 4 text - xs font - black uppercase tracking - widest transition - all relative ${activeTab === 'active' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'} `}
                 >
                     Active Shipments
                     {activeTab === 'active' && <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-blue-600 rounded-t-full" />}
                 </button>
                 <button
-                    onClick={() => setActiveTab('past')}
+                    onClick={() => { setActiveTab('past'); setPage(1) }}
                     className={`pb - 4 text - xs font - black uppercase tracking - widest transition - all relative ${activeTab === 'past' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'} `}
                 >
                     Past & Recent
@@ -124,7 +121,7 @@ export default function ManagerShipments() {
                         <Filter className="h-3.5 w-3.5 text-slate-400" />
                         <select
                             value={status}
-                            onChange={(e) => setStatus(e.target.value)}
+                            onChange={(e) => { setStatus(e.target.value); setPage(1) }}
                             className="bg-transparent text-[11px] font-black text-slate-600 dark:text-slate-400 focus:outline-none cursor-pointer uppercase tracking-wider"
                         >
                             <option value="">All Statuses</option>
@@ -144,7 +141,7 @@ export default function ManagerShipments() {
                         <Zap className="h-3.5 w-3.5 text-slate-400" />
                         <select
                             value={type}
-                            onChange={(e) => setType(e.target.value)}
+                            onChange={(e) => { setType(e.target.value); setPage(1) }}
                             className="bg-transparent text-[11px] font-black text-slate-600 dark:text-slate-400 focus:outline-none cursor-pointer uppercase tracking-wider"
                         >
                             <option value="">All Categories</option>

@@ -60,7 +60,7 @@ export default function LiveShipmentTracker({ shipment, locations, liveLocation,
             <div className="flex-1 overflow-y-auto p-4 space-y-6">
 
                 {/* Map Section */}
-                <div className="h-[280px] w-full rounded-2xl overflow-hidden glass-card p-0 shadow-lg border-0 shrink-0 relative">
+                <div className="h-[500px] w-full rounded-2xl overflow-hidden glass-card p-0 shadow-lg border-0 shrink-0 relative">
                     <EnhancedTrackingMap shipment={shipment} locations={locations} liveLocation={liveLocation} />
                     <div className="absolute top-3 right-3 z-[400] pointer-events-none">
                         <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur px-2.5 py-1.5 rounded-lg shadow-lg border border-slate-100 dark:border-white/10 text-right">

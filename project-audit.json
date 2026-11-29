@@ -1,0 +1,917 @@
+{
+  "date": "2026-11-28",
+  "scope": "Source, configuration, dependency and static-analysis review across both frontends and backends; targeted manual review of tracking, booking, payments, authorization and navigation. Generated uploads and binary assets were inventoried, not content-reviewed.",
+  "sourceFilesScanned": 215,
+  "inventory": [
+    {
+      "file": "backend/src/app.js",
+      "lines": 65
+    },
+    {
+      "file": "backend/src/server.js",
+      "lines": 39
+    },
+    {
+      "file": "backend/src/config/db.js",
+      "lines": 24
+    },
+    {
+      "file": "backend/src/config/dbMigrations.js",
+      "lines": 22
+    },
+    {
+      "file": "backend/src/config/env.js",
+      "lines": 56
+    },
+    {
+      "file": "backend/src/controllers/analyticsController.js",
+      "lines": 13
+    },
+    {
+      "file": "backend/src/controllers/auditController.js",
+      "lines": 16
+    },
+    {
+      "file": "backend/src/controllers/authController.js",
+      "lines": 150
+    },
+    {
+      "file": "backend/src/controllers/customerShipmentController.js",
+      "lines": 215
+    },
+    {
+      "file": "backend/src/controllers/docsController.js",
+      "lines": 326
+    },
+    {
+      "file": "backend/src/controllers/documentRegenerateController.js",
+      "lines": 148
+    },
+    {
+      "file": "backend/src/controllers/driverEarningsController.js",
+      "lines": 150
+    },
+    {
+      "file": "backend/src/controllers/fleetController.js",
+      "lines": 207
+    },
+    {
+      "file": "backend/src/controllers/fleetPerformanceController.js",
+      "lines": 408
+    },
+    {
+      "file": "backend/src/controllers/locationController.js",
+      "lines": 161
+    },
+    {
+      "file": "backend/src/controllers/notificationController.js",
+      "lines": 61
+    },
+    {
+      "file": "backend/src/controllers/paymentController.js",
+      "lines": 452
+    },
+    {
+      "file": "backend/src/controllers/reviewController.js",
+      "lines": 92
+    },
+    {
+      "file": "backend/src/controllers/searchController.js",
+      "lines": 103
+    },
+    {
+      "file": "backend/src/controllers/shipmentController.js",
+      "lines": 1629
+    },
+    {
+      "file": "backend/src/controllers/shipmentPaymentController.js",
+      "lines": 121
+    },
+    {
+      "file": "backend/src/controllers/simulationController.js",
+      "lines": 17
+    },
+    {
+      "file": "backend/src/controllers/weatherTrafficController.js",
+      "lines": 75
+    },
+    {
+      "file": "backend/src/middleware/auth.js",
+      "lines": 26
+    },
+    {
+      "file": "backend/src/middleware/errorHandler.js",
+      "lines": 28
+    },
+    {
+      "file": "backend/src/middleware/rbac.js",
+      "lines": 11
+    },
+    {
+      "file": "backend/src/models/AuditLog.js",
+      "lines": 15
+    },
+    {
+      "file": "backend/src/models/Dispute.js",
+      "lines": 24
+    },
+    {
+      "file": "backend/src/models/Document.js",
+      "lines": 52
+    },
+    {
+      "file": "backend/src/models/DriverEvent.js",
+      "lines": 20
+    },
+    {
+      "file": "backend/src/models/DriverSchedule.js",
+      "lines": 64
+    },
+    {
+      "file": "backend/src/models/DriverWithdrawal.js",
+      "lines": 66
+    },
+    {
+      "file": "backend/src/models/FuelLog.js",
+      "lines": 56
+    },
+    {
+      "file": "backend/src/models/Geofence.js",
+      "lines": 65
+    },
+    {
+      "file": "backend/src/models/Invoice.js",
+      "lines": 22
+    },
+    {
+      "file": "backend/src/models/LocationPing.js",
+      "lines": 18
+    },
+    {
+      "file": "backend/src/models/LogisticsOrg.js",
+      "lines": 3
+    },
+    {
+      "file": "backend/src/models/MaintenanceRecord.js",
+      "lines": 86
+    },
+    {
+      "file": "backend/src/models/Notification.js",
+      "lines": 20
+    },
+    {
+      "file": "backend/src/models/OtpCode.js",
+      "lines": 13
+    },
+    {
+      "file": "backend/src/models/Payment.js",
+      "lines": 26
+    },
+    {
+      "file": "backend/src/models/Payout.js",
+      "lines": 30
+    },
+    {
+      "file": "backend/src/models/PendingShipment.js",
+      "lines": 17
+    },
+    {
+      "file": "backend/src/models/Review.js",
+      "lines": 17
+    },
+    {
+      "file": "backend/src/models/Shipment.js",
+      "lines": 193
+    },
+    {
+      "file": "backend/src/models/ShipmentEvent.js",
+      "lines": 20
+    },
+    {
+      "file": "backend/src/models/ShipmentPayment.js",
+      "lines": 58
+    },
+    {
+      "file": "backend/src/models/User.js",
+      "lines": 76
+    },
+    {
+      "file": "backend/src/models/Vehicle.js",
+      "lines": 89
+    },
+    {
+      "file": "backend/src/routes/analytics.routes.js",
+      "lines": 12
+    },
+    {
+      "file": "backend/src/routes/audit.routes.js",
+      "lines": 11
+    },
+    {
+      "file": "backend/src/routes/auth.routes.js",
+      "lines": 15
+    },
+    {
+      "file": "backend/src/routes/customer.routes.js",
+      "lines": 26
+    },
+    {
+      "file": "backend/src/routes/docs.routes.js",
+      "lines": 37
+    },
+    {
+      "file": "backend/src/routes/documentRegenerate.routes.js",
+      "lines": 12
+    },
+    {
+      "file": "backend/src/routes/driverEarnings.routes.js",
+      "lines": 16
+    },
+    {
+      "file": "backend/src/routes/fleet.routes.js",
+      "lines": 35
+    },
+    {
+      "file": "backend/src/routes/fleetPerformance.routes.js",
+      "lines": 213
+    },
+    {
+      "file": "backend/src/routes/index.js",
+      "lines": 40
+    },
+    {
+      "file": "backend/src/routes/locationRoutes.js",
+      "lines": 15
+    },
+    {
+      "file": "backend/src/routes/logistics.routes.js",
+      "lines": 15
+    },
+    {
+      "file": "backend/src/routes/notification.routes.js",
+      "lines": 13
+    },
+    {
+      "file": "backend/src/routes/payment.routes.js",
+      "lines": 49
+    },
+    {
+      "file": "backend/src/routes/review.routes.js",
+      "lines": 10
+    },
+    {
+      "file": "backend/src/routes/search.routes.js",
+      "lines": 8
+    },
+    {
+      "file": "backend/src/routes/shipment.routes.js",
+      "lines": 109
+    },
+    {
+      "file": "backend/src/routes/simulation.routes.js",
+      "lines": 14
+    },
+    {
+      "file": "backend/src/routes/weatherTraffic.routes.js",
+      "lines": 26
+    },
+    {
+      "file": "backend/src/scripts/regenerateDocuments.js",
+      "lines": 169
+    },
+    {
+      "file": "backend/src/seed/seed.js",
+      "lines": 139
+    },
+    {
+      "file": "backend/src/services/aiCategorizationService.js",
+      "lines": 6
+    },
+    {
+      "file": "backend/src/services/analyticsService.js",
+      "lines": 209
+    },
+    {
+      "file": "backend/src/services/auditService.js",
+      "lines": 12
+    },
+    {
+      "file": "backend/src/services/authService.js",
+      "lines": 79
+    },
+    {
+      "file": "backend/src/services/billingService.js",
+      "lines": 27
+    },
+    {
+      "file": "backend/src/services/driverAnalyticsService.js",
+      "lines": 380
+    },
+    {
+      "file": "backend/src/services/emailService.js",
+      "lines": 82
+    },
+    {
+      "file": "backend/src/services/fleetService.js",
+      "lines": 82
+    },
+    {
+      "file": "backend/src/services/fuelManagementService.js",
+      "lines": 290
+    },
+    {
+      "file": "backend/src/services/geofencingService.js",
+      "lines": 374
+    },
+    {
+      "file": "backend/src/services/gpsTrackingService.js",
+      "lines": 539
+    },
+    {
+      "file": "backend/src/services/invoicingService.js",
+      "lines": 77
+    },
+    {
+      "file": "backend/src/services/iotService.js",
+      "lines": 91
+    },
+    {
+      "file": "backend/src/services/maintenanceService.js",
+      "lines": 348
+    },
+    {
+      "file": "backend/src/services/notificationService.js",
+      "lines": 235
+    },
+    {
+      "file": "backend/src/services/otpService.js",
+      "lines": 29
+    },
+    {
+      "file": "backend/src/services/paymentService.js",
+      "lines": 161
+    },
+    {
+      "file": "backend/src/services/payoutService.js",
+      "lines": 92
+    },
+    {
+      "file": "backend/src/services/pdfService.js",
+      "lines": 351
+    },
+    {
+      "file": "backend/src/services/predictiveAnalyticsService.js",
+      "lines": 392
+    },
+    {
+      "file": "backend/src/services/pricingService.js",
+      "lines": 161
+    },
+    {
+      "file": "backend/src/services/razorpayService.js",
+      "lines": 208
+    },
+    {
+      "file": "backend/src/services/routeService.js",
+      "lines": 199
+    },
+    {
+      "file": "backend/src/services/schedulerService.js",
+      "lines": 23
+    },
+    {
+      "file": "backend/src/services/schedulingService.js",
+      "lines": 360
+    },
+    {
+      "file": "backend/src/services/shipmentService.js",
+      "lines": 750
+    },
+    {
+      "file": "backend/src/services/simulationService.js",
+      "lines": 182
+    },
+    {
+      "file": "backend/src/services/twilioService.js",
+      "lines": 32
+    },
+    {
+      "file": "backend/src/services/weatherTrafficService.js",
+      "lines": 218
+    },
+    {
+      "file": "backend/src/sockets/index.js",
+      "lines": 79
+    },
+    {
+      "file": "backend/src/sockets/io.js",
+      "lines": 10
+    },
+    {
+      "file": "backend/src/utils/asyncHandler.js",
+      "lines": 6
+    },
+    {
+      "file": "backend/src/utils/geo.js",
+      "lines": 26
+    },
+    {
+      "file": "backend/src/utils/jwt.js",
+      "lines": 11
+    },
+    {
+      "file": "backend/src/utils/mailTemplates.js",
+      "lines": 153
+    },
+    {
+      "file": "backend/src/utils/notificationTemplates.js",
+      "lines": 111
+    },
+    {
+      "file": "backend/src/utils/otp.js",
+      "lines": 9
+    },
+    {
+      "file": "backend/src/utils/password.js",
+      "lines": 11
+    },
+    {
+      "file": "backend/src/utils/routeProgress.js",
+      "lines": 30
+    },
+    {
+      "file": "backend/src/validation/customerBooking.js",
+      "lines": 26
+    },
+    {
+      "file": "frontend/src/App.css",
+      "lines": 43
+    },
+    {
+      "file": "frontend/src/App.tsx",
+      "lines": 228
+    },
+    {
+      "file": "frontend/src/constants.ts",
+      "lines": 91
+    },
+    {
+      "file": "frontend/src/index.css",
+      "lines": 102
+    },
+    {
+      "file": "frontend/src/main.tsx",
+      "lines": 36
+    },
+    {
+      "file": "frontend/src/types.ts",
+      "lines": 552
+    },
+    {
+      "file": "frontend/src/utils.ts",
+      "lines": 92
+    },
+    {
+      "file": "frontend/src/vite-env.d.ts",
+      "lines": 13
+    },
+    {
+      "file": "frontend/src/auth/AuthContext.tsx",
+      "lines": 155
+    },
+    {
+      "file": "frontend/src/auth/ProtectedRoute.tsx",
+      "lines": 35
+    },
+    {
+      "file": "frontend/src/components/EnhancedTrackingMap.tsx",
+      "lines": 235
+    },
+    {
+      "file": "frontend/src/components/ErrorDisplay.tsx",
+      "lines": 31
+    },
+    {
+      "file": "frontend/src/components/FleetTrackingMap.tsx",
+      "lines": 207
+    },
+    {
+      "file": "frontend/src/components/GlobalSearch.tsx",
+      "lines": 191
+    },
+    {
+      "file": "frontend/src/components/IssueDocumentModal.tsx",
+      "lines": 194
+    },
+    {
+      "file": "frontend/src/components/Layout.tsx",
+      "lines": 279
+    },
+    {
+      "file": "frontend/src/components/LiveShipmentTracker.tsx",
+      "lines": 254
+    },
+    {
+      "file": "frontend/src/components/LoadingSpinner.tsx",
+      "lines": 32
+    },
+    {
+      "file": "frontend/src/components/LocationSearch.tsx",
+      "lines": 167
+    },
+    {
+      "file": "frontend/src/components/MobileNav.tsx",
+      "lines": 101
+    },
+    {
+      "file": "frontend/src/components/Modal.tsx",
+      "lines": 27
+    },
+    {
+      "file": "frontend/src/components/NotificationDropdown.tsx",
+      "lines": 214
+    },
+    {
+      "file": "frontend/src/components/NotificationStrip.tsx",
+      "lines": 109
+    },
+    {
+      "file": "frontend/src/components/PredictiveTimeline.tsx",
+      "lines": 144
+    },
+    {
+      "file": "frontend/src/components/ReviewModal.tsx",
+      "lines": 136
+    },
+    {
+      "file": "frontend/src/components/SimulationToggle.tsx",
+      "lines": 73
+    },
+    {
+      "file": "frontend/src/components/Skeleton.tsx",
+      "lines": 30
+    },
+    {
+      "file": "frontend/src/components/ThemeToggle.tsx",
+      "lines": 18
+    },
+    {
+      "file": "frontend/src/components/TopNav.tsx",
+      "lines": 154
+    },
+    {
+      "file": "frontend/src/components/TrackingModal.tsx",
+      "lines": 598
+    },
+    {
+      "file": "frontend/src/components/VapiWidget.tsx",
+      "lines": 229
+    },
+    {
+      "file": "frontend/src/hooks/useDateTimeFormatter.ts",
+      "lines": 43
+    },
+    {
+      "file": "frontend/src/hooks/useDebounce.ts",
+      "lines": 18
+    },
+    {
+      "file": "frontend/src/hooks/useLiveShipmentLocation.ts",
+      "lines": 30
+    },
+    {
+      "file": "frontend/src/hooks/useShipmentData.ts",
+      "lines": 51
+    },
+    {
+      "file": "frontend/src/hooks/useVehicleHealth.ts",
+      "lines": 16
+    },
+    {
+      "file": "frontend/src/lib/api.ts",
+      "lines": 29
+    },
+    {
+      "file": "frontend/src/lib/leafletFix.ts",
+      "lines": 12
+    },
+    {
+      "file": "frontend/src/lib/socket.ts",
+      "lines": 14
+    },
+    {
+      "file": "frontend/src/services/apiService.ts",
+      "lines": 160
+    },
+    {
+      "file": "frontend/src/theme/ThemeContext.tsx",
+      "lines": 57
+    },
+    {
+      "file": "frontend/src/utils/errorHandler.ts",
+      "lines": 52
+    },
+    {
+      "file": "frontend/src/utils/subdomainUtils.ts",
+      "lines": 23
+    },
+    {
+      "file": "frontend/src/components/dashboard/DashboardComponents.tsx",
+      "lines": 157
+    },
+    {
+      "file": "frontend/src/components/drivers/DriverProfileModal.tsx",
+      "lines": 123
+    },
+    {
+      "file": "frontend/src/components/shipments/CreateShipmentModal.tsx",
+      "lines": 546
+    },
+    {
+      "file": "frontend/src/components/shipments/ShipmentCard.tsx",
+      "lines": 225
+    },
+    {
+      "file": "frontend/src/components/shipments/ShipmentsSkeleton.tsx",
+      "lines": 25
+    },
+    {
+      "file": "frontend/src/components/tracking/AnimatedVehicleMarker.tsx",
+      "lines": 37
+    },
+    {
+      "file": "frontend/src/components/tracking/CustomerLiveTrackingModal.tsx",
+      "lines": 273
+    },
+    {
+      "file": "frontend/src/components/tracking/DriverLiveTrackingModal.tsx",
+      "lines": 266
+    },
+    {
+      "file": "frontend/src/components/tracking/index.ts",
+      "lines": 5
+    },
+    {
+      "file": "frontend/src/components/tracking/ManagerLiveTrackingModal.tsx",
+      "lines": 371
+    },
+    {
+      "file": "frontend/src/components/tracking/MapResizeObserver.tsx",
+      "lines": 13
+    },
+    {
+      "file": "frontend/src/pages/common/Dashboard.tsx",
+      "lines": 27
+    },
+    {
+      "file": "frontend/src/pages/common/ForgotPassword.tsx",
+      "lines": 154
+    },
+    {
+      "file": "frontend/src/pages/common/Landing.tsx",
+      "lines": 132
+    },
+    {
+      "file": "frontend/src/pages/common/Login.tsx",
+      "lines": 274
+    },
+    {
+      "file": "frontend/src/pages/common/LogisticsServices.tsx",
+      "lines": 47
+    },
+    {
+      "file": "frontend/src/pages/common/Notifications.tsx",
+      "lines": 123
+    },
+    {
+      "file": "frontend/src/pages/common/Payments.tsx",
+      "lines": 373
+    },
+    {
+      "file": "frontend/src/pages/common/Profile.tsx",
+      "lines": 124
+    },
+    {
+      "file": "frontend/src/pages/common/Register.tsx",
+      "lines": 315
+    },
+    {
+      "file": "frontend/src/pages/common/ShipmentDetail.tsx",
+      "lines": 1063
+    },
+    {
+      "file": "frontend/src/pages/common/Shipments.tsx",
+      "lines": 27
+    },
+    {
+      "file": "frontend/src/pages/customer/CustomerCreateShipment.tsx",
+      "lines": 689
+    },
+    {
+      "file": "frontend/src/pages/customer/CustomerDashboard.tsx",
+      "lines": 161
+    },
+    {
+      "file": "frontend/src/pages/customer/CustomerShipments.tsx",
+      "lines": 191
+    },
+    {
+      "file": "frontend/src/pages/driver/Driver.tsx",
+      "lines": 355
+    },
+    {
+      "file": "frontend/src/pages/driver/DriverDashboard.tsx",
+      "lines": 173
+    },
+    {
+      "file": "frontend/src/pages/driver/DriverEarnings.tsx",
+      "lines": 331
+    },
+    {
+      "file": "frontend/src/pages/driver/DriverShipments.tsx",
+      "lines": 181
+    },
+    {
+      "file": "frontend/src/pages/manager/Analytics.tsx",
+      "lines": 216
+    },
+    {
+      "file": "frontend/src/pages/manager/AuditLogs.tsx",
+      "lines": 136
+    },
+    {
+      "file": "frontend/src/pages/manager/Documents.tsx",
+      "lines": 489
+    },
+    {
+      "file": "frontend/src/pages/manager/DriverDetail.tsx",
+      "lines": 300
+    },
+    {
+      "file": "frontend/src/pages/manager/DriverRequests.tsx",
+      "lines": 84
+    },
+    {
+      "file": "frontend/src/pages/manager/Drivers.tsx",
+      "lines": 388
+    },
+    {
+      "file": "frontend/src/pages/manager/EnhancedTrackingDashboard.tsx",
+      "lines": 423
+    },
+    {
+      "file": "frontend/src/pages/manager/Fleet.tsx",
+      "lines": 456
+    },
+    {
+      "file": "frontend/src/pages/manager/FleetPerformance.tsx",
+      "lines": 485
+    },
+    {
+      "file": "frontend/src/pages/manager/IotMonitor.tsx",
+      "lines": 400
+    },
+    {
+      "file": "frontend/src/pages/manager/ManagerDashboard.tsx",
+      "lines": 284
+    },
+    {
+      "file": "frontend/src/pages/manager/ManagerShipments.tsx",
+      "lines": 254
+    },
+    {
+      "file": "frontend/src/pages/manager/PendingApprovals.tsx",
+      "lines": 329
+    },
+    {
+      "file": "frontend/src/pages/manager/TrackingDashboard.tsx",
+      "lines": 299
+    },
+    {
+      "file": "frontend/src/pages/manager/onboarding/DriverOnboarding.tsx",
+      "lines": 273
+    },
+    {
+      "file": "frontend/src/pages/manager/onboarding/OnboardingHub.tsx",
+      "lines": 116
+    },
+    {
+      "file": "frontend/src/pages/manager/onboarding/VehicleOnboarding.tsx",
+      "lines": 280
+    },
+    {
+      "file": "international/server/src/index.js",
+      "lines": 66
+    },
+    {
+      "file": "international/server/src/controllers/authController.js",
+      "lines": 59
+    },
+    {
+      "file": "international/server/src/models/InternationalQuote.js",
+      "lines": 16
+    },
+    {
+      "file": "international/server/src/models/InternationalUser.js",
+      "lines": 12
+    },
+    {
+      "file": "international/server/src/routes/auth.js",
+      "lines": 10
+    },
+    {
+      "file": "international/server/src/routes/quotes.js",
+      "lines": 36
+    },
+    {
+      "file": "international/client/src/api.ts",
+      "lines": 8
+    },
+    {
+      "file": "international/client/src/App.css",
+      "lines": 43
+    },
+    {
+      "file": "international/client/src/App.tsx",
+      "lines": 27
+    },
+    {
+      "file": "international/client/src/index.css",
+      "lines": 27
+    },
+    {
+      "file": "international/client/src/main.tsx",
+      "lines": 11
+    },
+    {
+      "file": "international/client/src/pages/Dashboard.tsx",
+      "lines": 23
+    },
+    {
+      "file": "international/client/src/pages/LandingPage.tsx",
+      "lines": 137
+    },
+    {
+      "file": "international/client/src/pages/Login.tsx",
+      "lines": 103
+    },
+    {
+      "file": "international/client/src/pages/QuoteForm.tsx",
+      "lines": 181
+    },
+    {
+      "file": "international/client/src/pages/Register.tsx",
+      "lines": 131
+    }
+  ],
+  "fixes": [
+    "Timestamp-based vehicle marker interpolation without per-frame React renders",
+    "Distance-based simulation with overlap prevention and endpoint completion",
+    "Stable fleet viewport, working fit controls, resize observer and fullscreen portals",
+    "Correct socket event subscriptions, reconnect joins and stale-shipment isolation",
+    "Socket authentication and shipment-room ownership enforcement",
+    "Removed heavy 3D landing background and added reduced-motion-compatible vehicle animation",
+    "Added road, railway, sea, B2B, B2C and C2C service sections and validated persisted booking fields",
+    "Rail and sea requests require carrier review, skip road pricing and road resource assignment",
+    "Corrected conditional hooks in tracking and fleet views",
+    "Fixed missing Profile navigation and scrollable mobile menu",
+    "Accessible, keyboard-dismissible scrollable dialogs",
+    "Preserved API response errors and recovered from corrupt cached user JSON",
+    "Clear query cache on logout",
+    "Pay Later manager visibility and safe literal shipment search with bounded pagination",
+    "Latest tracking history and newer simulation positions used instead of stale pings",
+    "Replaced fake image uploads and random AI categorization with actual image data and manual review",
+    "Validated booking coordinates, recipient, weight and dimensions",
+    "Payment cancellation preserves retryable booking and checks ownership; verification checks captured payment amount/order",
+    "Removed whole-host environment injection from browser build",
+    "Fixed international quote submission, authenticated ownership and manager-only updates",
+    "Connected international dashboard to real quote requests",
+    "Fixed international Tailwind compilation and configurable API URL",
+    "Repaired dependency lockfiles and made lint failures visible"
+  ],
+  "verification": {
+    "regressionTests": 10,
+    "backendImport": "passed without payment credentials",
+    "httpSmoke": "health 200; three protected routes 401 without authentication",
+    "mainFrontendBuild": "passed; final bundle check pending at report creation",
+    "internationalFrontendBuild": "passed with compiled Tailwind CSS",
+    "browser": "landing and service cards verified at default width and 390px width",
+    "remainingLint": {
+      "react-hooks/exhaustive-deps": 3,
+      "@typescript-eslint/no-explicit-any": 181,
+      "react-hooks/set-state-in-effect": 3,
+      "@typescript-eslint/no-unused-vars": 1
+    }
+  },
+  "limitations": [
+    "No configured MongoDB, live GPS feed, carrier provider or payment credentials: full authenticated operational workflows and real payment settlement were not exercised.",
+    "Rail and sea are quote-request workflows; carrier schedules, pricing, customs and vessel/train telemetry are not integrated.",
+    "Existing lint debt remains; this audit does not establish that every possible bug is fixed.",
+    "Existing placeholder controls and demo behavior require further product decisions and integration testing."
+  ],
+  "research": [
+    "https://react-leaflet.js.org/docs/api-map/",
+    "https://react.dev/reference/rules/rules-of-hooks",
+    "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame"
+  ]
+}

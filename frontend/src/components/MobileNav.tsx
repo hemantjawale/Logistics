@@ -7,6 +7,7 @@ import type { Role } from '../types'
 type Item = { to: string; label: string; roles?: Role[] }
 
 const ALL_ITEMS: Item[] = [
+  { to: '/app/services', label: 'Logistics Services' },
   { to: '/app/dashboard', label: 'Dashboard' },
   { to: '/app/analytics', label: 'Analytics', roles: ['MANAGER'] },
 
@@ -16,7 +17,7 @@ const ALL_ITEMS: Item[] = [
   { to: '/app/fleet-performance', label: 'Performance', roles: ['MANAGER'] },
   { to: '/app/iot-monitor', label: 'IoT Monitor', roles: ['MANAGER'] },
   { to: '/app/approvals', label: 'Approvals', roles: ['MANAGER'] },
-  { to: '/app/documents', label: 'Documents', roles: ['MANAGER'] },
+  { to: '/app/documents', label: 'Documents' },
   { to: '/app/audit', label: 'Audit Logs', roles: ['MANAGER'] },
 
   // Driver
@@ -30,7 +31,7 @@ const ALL_ITEMS: Item[] = [
   { to: '/app/shipments', label: 'Shipments' }, // Everyone needs shipments
   { to: '/app/payments', label: 'Payments' }, // Everyone has payments/invoices
   { to: '/app/notifications', label: 'Notifications' },
-  { to: '/app/settings', label: 'Settings' },
+  { to: '/app/profile', label: 'Profile' },
 ]
 
 export function MobileNav({ open, onClose, role }: { open: boolean; onClose: () => void; role: Role }) {
@@ -47,7 +48,7 @@ export function MobileNav({ open, onClose, role }: { open: boolean; onClose: () 
     <div className="fixed inset-0 z-50 lg:hidden">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
-      <div className="absolute left-0 top-0 h-full w-[88%] max-w-sm glass p-4 shadow-2xl">
+      <div className="absolute left-0 top-0 h-full overflow-y-auto w-[88%] max-w-sm glass p-4 shadow-2xl">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm font-semibold tracking-wide">Next-Gen Logistics</div>

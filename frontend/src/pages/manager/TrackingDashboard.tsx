@@ -111,7 +111,7 @@ export default function TrackingDashboard() {
   });
 
   // Filter shipments by status for quick access
-  const activeShipments = shipmentsQuery.data!.filter(s =>
+  const activeShipments = (shipmentsQuery.data ?? []).filter(s =>
     s.status === 'IN_TRANSIT' || s.status === 'DISPATCHED'
   )
 

@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation';
+import { Fragment } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
 import { X, Truck, AlertTriangle, Phone, MessageSquare, Camera, Package, Zap, TrendingUp, CheckCircle2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import EnhancedTrackingMap from '../EnhancedTrackingMap';
-import { useAuth } from '../../auth/AuthContext';
 
 interface DriverLiveTrackingModalProps {
     shipmentId: string | null;
@@ -12,8 +12,7 @@ interface DriverLiveTrackingModalProps {
 }
 
 export default function DriverLiveTrackingModal({ shipmentId, onClose }: DriverLiveTrackingModalProps) {
-    const { socket } = useAuth();
-    const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number } | null>(null);
+    const liveLocation = useLiveShipmentLocation(shipmentId);
 
     const { data, isLoading, error } = useQuery({
         queryKey: ['shipment-tracking', shipmentId],
@@ -25,19 +24,7 @@ export default function DriverLiveTrackingModal({ shipmentId, onClose }: DriverL
         refetchInterval: 5000,
     });
 
-    useEffect(() => {
-        if (!socket || !shipmentId) return;
 
-        socket.emit('join-shipment', shipmentId);
-        socket.on('location-update', (location: { lat: number; lng: number }) => {
-            setLiveLocation(location);
-        });
-
-        return () => {
-            socket.emit('leave-shipment', shipmentId);
-            socket.off('location-update');
-        };
-    }, [socket, shipmentId]);
 
     if (!shipmentId) return null;
 

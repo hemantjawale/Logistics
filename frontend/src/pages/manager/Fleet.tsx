@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
@@ -66,10 +66,7 @@ export default function Fleet() {
     </div>
   )
 
-  const stats = useMemo(() => {
-    if (!vehiclesQ.data?.stats) return { total: 0, active: 0, maintenance: 0, dueSoon: 0 }
-    return vehiclesQ.data.stats
-  }, [vehiclesQ.data])
+  const stats = vehiclesQ.data?.stats ?? { total: 0, active: 0, maintenance: 0, dueSoon: 0 }
 
   if (vehiclesQ.isLoading || trackingQ.isLoading) return <FleetSkeleton />
 
@@ -85,7 +82,7 @@ export default function Fleet() {
       setEditingId(null)
       setIsModalOpen(false)
       await vehiclesQ.refetch()
-    } catch (err) {
+    } catch {
       alert('Failed to save vehicle')
     }
   }

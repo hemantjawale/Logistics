@@ -36,7 +36,7 @@ export function SimulationToggle() {
             }
             // Invalidate to trigger immediate update
             queryClient.invalidateQueries({ queryKey: ['sim-status'] });
-        } catch (e) {
+        } catch {
             toast.error('Failed to toggle simulation');
         } finally {
             setIsLoading(false);

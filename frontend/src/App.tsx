@@ -1,34 +1,36 @@
+import { lazy, Suspense } from 'react'
+const LogisticsServices = lazy(() => import('./pages/common/LogisticsServices'))
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { Layout } from './components/Layout'
 
-import Landing from './pages/common/Landing'
-import Login from './pages/common/Login'
-import Register from './pages/common/Register'
-import ForgotPassword from './pages/common/ForgotPassword'
-import Dashboard from './pages/common/Dashboard'
-import Shipments from './pages/common/Shipments'
-import ShipmentDetail from './pages/common/ShipmentDetail'
-import Fleet from './pages/manager/Fleet'
-import FleetPerformance from './pages/manager/FleetPerformance'
-import Payments from './pages/common/Payments'
-import Analytics from './pages/manager/Analytics'
-import Driver from './pages/driver/Driver'
-import Drivers from './pages/manager/Drivers'
-import DriverDetail from './pages/manager/DriverDetail'
-import Notifications from './pages/common/Notifications'
-import AuditLogs from './pages/manager/AuditLogs'
-import DriverEarnings from './pages/driver/DriverEarnings'
-import CustomerCreateShipment from './pages/customer/CustomerCreateShipment'
-import PendingApprovals from './pages/manager/PendingApprovals'
-import Documents from './pages/manager/Documents'
-import IotMonitor from './pages/manager/IotMonitor'
-import Profile from './pages/common/Profile'
-import OnboardingHub from './pages/manager/onboarding/OnboardingHub'
-import VehicleOnboarding from './pages/manager/onboarding/VehicleOnboarding'
-import DriverOnboarding from './pages/manager/onboarding/DriverOnboarding'
+const Landing = lazy(() => import('./pages/common/Landing'))
+const Login = lazy(() => import('./pages/common/Login'))
+const Register = lazy(() => import('./pages/common/Register'))
+const ForgotPassword = lazy(() => import('./pages/common/ForgotPassword'))
+const Dashboard = lazy(() => import('./pages/common/Dashboard'))
+const Shipments = lazy(() => import('./pages/common/Shipments'))
+const ShipmentDetail = lazy(() => import('./pages/common/ShipmentDetail'))
+const Fleet = lazy(() => import('./pages/manager/Fleet'))
+const FleetPerformance = lazy(() => import('./pages/manager/FleetPerformance'))
+const Payments = lazy(() => import('./pages/common/Payments'))
+const Analytics = lazy(() => import('./pages/manager/Analytics'))
+const Driver = lazy(() => import('./pages/driver/Driver'))
+const Drivers = lazy(() => import('./pages/manager/Drivers'))
+const DriverDetail = lazy(() => import('./pages/manager/DriverDetail'))
+const Notifications = lazy(() => import('./pages/common/Notifications'))
+const AuditLogs = lazy(() => import('./pages/manager/AuditLogs'))
+const DriverEarnings = lazy(() => import('./pages/driver/DriverEarnings'))
+const CustomerCreateShipment = lazy(() => import('./pages/customer/CustomerCreateShipment'))
+const PendingApprovals = lazy(() => import('./pages/manager/PendingApprovals'))
+const Documents = lazy(() => import('./pages/manager/Documents'))
+const IotMonitor = lazy(() => import('./pages/manager/IotMonitor'))
+const Profile = lazy(() => import('./pages/common/Profile'))
+const OnboardingHub = lazy(() => import('./pages/manager/onboarding/OnboardingHub'))
+const VehicleOnboarding = lazy(() => import('./pages/manager/onboarding/VehicleOnboarding'))
+const DriverOnboarding = lazy(() => import('./pages/manager/onboarding/DriverOnboarding'))
 import { getAppType } from './utils/subdomainUtils'
 import VapiWidget from './components/VapiWidget'
 
@@ -46,6 +48,7 @@ export default function App() {
       {vapiApiKey && vapiAssistantId && (
         <VapiWidget apiKey={vapiApiKey} assistantId={vapiAssistantId} />
       )}
+      <Suspense fallback={<div role="status" className="p-8 text-center">Loading…</div>}>
       <Routes>
         <Route
           path="/"
@@ -68,6 +71,7 @@ export default function App() {
           }
         >
           <Route index element={<Navigate to="/app/dashboard" replace />} />
+          <Route path="services" element={<LogisticsServices />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="shipments" element={<Shipments />} />
           <Route path="shipment/:id" element={<ShipmentDetail />} />
@@ -217,6 +221,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   )
 }

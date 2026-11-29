@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { api } from '../../lib/api'
 import { toast } from 'react-hot-toast'
@@ -29,6 +29,10 @@ declare global {
 export default function CustomerCreateShipment() {
     const { user } = useAuth()
     const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
+    const [transportMode, setTransportMode] = useState(() => ['ROAD', 'RAIL', 'SEA'].includes(searchParams.get('mode') || '') ? searchParams.get('mode')! : 'ROAD')
+    const [businessType, setBusinessType] = useState(() => ['B2B', 'B2C', 'C2C'].includes(searchParams.get('business') || '') ? searchParams.get('business')! : 'B2C')
+    const requiresQuote = transportMode !== 'ROAD'
 
     const [loading, setLoading] = useState(false)
     const [step, setStep] = useState(1)
@@ -64,7 +68,9 @@ export default function CustomerCreateShipment() {
 
     // Replace the local useEffect with API call
     useEffect(() => {
-        if (!formData.origin || !formData.destination) return
+        if (!formData.origin || !formData.destination || requiresQuote) return
+        let active = true
+        setEstimatedCost(0)
 
         const fetchEstimate = async () => {
             try {
@@ -77,7 +83,7 @@ export default function CustomerCreateShipment() {
                     shipmentType: formData.category
                 })
 
-                if (res.data.serviceable) {
+                if (active && res.data.serviceable) {
                     setEstimatedCost(res.data.estimated_cost)
                 }
             } catch (err) {
@@ -89,24 +95,24 @@ export default function CustomerCreateShipment() {
             if (formData.weight > 0) fetchEstimate()
         }, 800)
 
-        return () => clearTimeout(timer)
-    }, [formData.origin, formData.destination, formData.weight, formData.dimensions, formData.deliveryType, formData.category])
+        return () => { active = false; clearTimeout(timer) }
+    }, [formData.origin, formData.destination, formData.weight, formData.dimensions, formData.deliveryType, formData.category, requiresQuote])
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files
-        if (!files) return
-
-        // For demo, we'll convert to base64 or just use placeholder URLs
-        // In production, these would be uploaded to S3/Cloudinary
-        const newImages = Array.from(files).map(() =>
-            `https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=400`
-        )
-
-        setFormData(prev => ({
-            ...prev,
-            goodsImages: [...prev.goodsImages, ...newImages]
-        }))
-        toast.success('Images uploaded successfully!')
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || [])
+        if (formData.goodsImages.length + files.length > 6 || files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 200 * 1024)) {
+            toast.error('Choose up to 6 JPG, PNG, or WebP images, each under 200 KB')
+            return
+        }
+        try {
+            const images = await Promise.all(files.map(file => new Promise<string>((resolve, reject) => {
+                const reader = new FileReader()
+                reader.onload = () => resolve(String(reader.result))
+                reader.onerror = reject
+                reader.readAsDataURL(file)
+            })))
+            setFormData(previous => ({ ...previous, goodsImages: [...previous.goodsImages, ...images].slice(0, 6) }))
+        } catch { toast.error('Could not read the selected images') }
     }
 
     const removeImage = (index: number) => {
@@ -122,13 +128,19 @@ export default function CustomerCreateShipment() {
             return
         }
 
+        if (!Number.isFinite(formData.weight) || formData.weight <= 0 || !formData.dimensions.trim() || !formData.consigneeName.trim() || !isPhoneValid) {
+            toast.error('Enter a positive weight, dimensions, recipient name, and valid phone number')
+            return
+        }
         setLoading(true)
         try {
             const payload = {
                 origin: formData.origin,
                 destination: formData.destination,
-                paymentOption,
-                pricingMode,
+                paymentOption: requiresQuote ? 'PAY_LATER' : paymentOption,
+                transportMode,
+                businessType,
+                pricingMode: requiresQuote ? 'AUTO' : pricingMode,
                 customPrice: pricingMode === 'CUSTOM' ? Number(customPrice) || undefined : undefined,
                 category: formData.category === 'CUSTOM' ? undefined : formData.category,
                 customCategory: formData.category === 'CUSTOM' ? formData.customCategory || undefined : undefined,
@@ -147,6 +159,7 @@ export default function CustomerCreateShipment() {
             const res = await api.post('/customer/shipments', payload)
             setCreatedShipment(res.data.shipment)
 
+            if (requiresQuote) setPaymentOption('PAY_LATER')
             if ((res.data.paymentOption || paymentOption) === 'PAY_NOW' && res.data.razorpayOrder) {
                 setRazorpayOrder(res.data.razorpayOrder)
                 setStep(3) // Move to Payment Step
@@ -171,9 +184,13 @@ export default function CustomerCreateShipment() {
 
     const handlePayment = () => {
         if (!razorpayOrder || !createdShipment) return
+        if (!window.Razorpay || !import.meta.env.VITE_RAZORPAY_KEY_ID) {
+            toast.error('Payment gateway is unavailable. Please contact support or try again later.')
+            return
+        }
 
         const options = {
-            key: (import.meta as any).env.VITE_RAZORPAY_KEY_ID || 'rzp_live_Ru1kOSbo78LMRS',
+            key: import.meta.env.VITE_RAZORPAY_KEY_ID,
             amount: razorpayOrder.amount * 100,
             currency: razorpayOrder.currency,
             name: 'JSHS Logistics',
@@ -233,6 +250,19 @@ export default function CustomerCreateShipment() {
                 </div>
             </div>
 
+            {step < 3 && <div className="glass-card grid gap-5 sm:grid-cols-2">
+                <label className="space-y-2 text-sm font-semibold">Transport mode
+                    <select aria-label="Transport mode" className="input-glass mt-2" value={transportMode} onChange={e => setTransportMode(e.target.value)}>
+                        <option value="ROAD">Road logistics</option><option value="RAIL">Railway logistics</option><option value="SEA">Ship logistics</option>
+                    </select>
+                </label>
+                <label className="space-y-2 text-sm font-semibold">Shipping relationship
+                    <select aria-label="Shipping relationship" className="input-glass mt-2" value={businessType} onChange={e => setBusinessType(e.target.value)}>
+                        <option value="B2B">B2B — Business to business</option><option value="B2C">B2C — Business to consumer</option><option value="C2C">C2C — Consumer to consumer</option>
+                    </select>
+                </label>
+                {requiresQuote && <p className="sm:col-span-2 text-sm text-slate-500">Select the origin and destination {transportMode === 'RAIL' ? 'stations' : 'ports'}. Submit a quote request; our team will confirm carrier availability, price, and schedule before payment.</p>}
+            </div>}
             {/* Progress Steps */}
             <div className="grid grid-cols-4 gap-4">
                 {[
@@ -331,15 +361,17 @@ export default function CustomerCreateShipment() {
                                     <label className="text-sm font-medium">Estimated Weight (kg)</label>
                                     <input
                                         type="number"
-                                        max={1000}
+                                        min={0.001}
+                                        step="any"
+                                        max={requiresQuote ? undefined : 1000}
                                         value={formData.weight || ''}
                                         onChange={(e) => {
                                             const val = Number(e.target.value)
-                                            if (val > 1000) return
+                                            if (!requiresQuote && val > 1000) return
                                             setFormData(prev => ({ ...prev, weight: val }))
                                         }}
                                         className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        placeholder="e.g. 50 (Max 1000kg)"
+                                        placeholder={requiresQuote ? "Cargo weight in kg" : "e.g. 50 (Max 1000kg)"}
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -430,10 +462,10 @@ export default function CustomerCreateShipment() {
                             </button>
                             <button
                                 onClick={handleSubmit}
-                                disabled={loading || formData.goodsImages.length === 0 || (pricingMode === 'CUSTOM' && (!customPrice || Number(customPrice) <= 0))}
+                                disabled={loading || formData.weight <= 0 || !formData.dimensions.trim() || !formData.consigneeName.trim() || !isPhoneValid || (!requiresQuote && pricingMode === 'CUSTOM' && (!customPrice || Number(customPrice) <= 0))}
                                 className="px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 disabled:opacity-50 transition-all flex items-center gap-2"
                             >
-                                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Confirm & Proceed'}
+                                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : requiresQuote ? 'Request Quote' : 'Confirm & Proceed'}
                                 {!loading && <ChevronRight className="h-5 w-5" />}
                             </button>
                         </div>
@@ -443,16 +475,16 @@ export default function CustomerCreateShipment() {
                         <div className="glass-card p-6 bg-gradient-to-br from-indigo-500/10 to-cyan-500/10 border-indigo-200 dark:border-indigo-500/20">
                             <div className="flex items-center gap-2 text-indigo-600 mb-4">
                                 <TrendingUp className="h-5 w-5" />
-                                <h3 className="font-bold">Cost Estimate</h3>
+                                <h3 className="font-bold">{requiresQuote ? 'Carrier quote' : 'Cost Estimate'}</h3>
                             </div>
                             <div className="text-4xl font-black text-slate-900 dark:text-white">
-                                {pricingMode === 'CUSTOM' && customPrice
+                                {requiresQuote ? 'On request' : pricingMode === 'CUSTOM' && customPrice
                                     ? formatCurrency(Number(customPrice))
                                     : formatCurrency(estimatedCost)}
                             </div>
-                            <p className="text-xs text-slate-500 mt-2">Includes base price, distance fees, and weight surcharges.</p>
+                            <p className="text-xs text-slate-500 mt-2">{requiresQuote ? 'Pricing and schedules are confirmed after review.' : 'Indicative road estimate. Final charges are confirmed with your booking.'}</p>
 
-                            <div className="mt-6 space-y-3 pt-6 border-t border-slate-200 dark:border-white/10">
+                            {!requiresQuote && <div className="mt-6 space-y-3 pt-6 border-t border-slate-200 dark:border-white/10">
                                 <div className="flex justify-between text-xs font-semibold text-slate-500">
                                     <span>Pricing Mode</span>
                                     <div className="flex gap-3">
@@ -482,11 +514,11 @@ export default function CustomerCreateShipment() {
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-slate-500">Distance Charge</span>
-                                    <span className="font-medium">{formatCurrency(estimatedCost - 100 - (formData.weight * 2))}</span>
+                                    <span className="font-medium">{formatCurrency(Math.max(0, estimatedCost - 100 - (formData.weight * 2)))}</span>
                                 </div>
                                 <div className="flex justify-between text-sm text-green-600 font-bold">
                                     <span>Hacknova Demo Mode</span>
-                                    <span>- ₹{estimatedCost - 1}</span>
+                                    <span>- ₹{Math.max(0, estimatedCost - 1)}</span>
                                 </div>
                                 {pricingMode === 'CUSTOM' && (
                                     <div className="space-y-1 text-sm">
@@ -526,7 +558,7 @@ export default function CustomerCreateShipment() {
                                     </label>
                                     <span className="text-slate-500 font-semibold">₹{estimatedCost}</span>
                                 </div>
-                            </div>
+                            </div>}
                         </div>
 
                         <div className="glass-card p-4 space-y-3 bg-amber-50 dark:bg-amber-500/5 border-amber-200 dark:border-amber-500/20">
@@ -609,8 +641,8 @@ export default function CustomerCreateShipment() {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 text-xs text-slate-500 mb-4">
-                                        <div className={`h-2 w-2 rounded-full ${createdShipment?.aiCategorization?.category !== 'UNKNOWN' ? 'bg-indigo-500' : 'bg-slate-300'}`} />
-                                        {createdShipment?.aiCategorization?.category !== 'UNKNOWN' ? (
+                                        <div className={`h-2 w-2 rounded-full ${createdShipment?.aiCategorization?.category && createdShipment.aiCategorization.category !== 'UNKNOWN' ? 'bg-indigo-500' : 'bg-slate-300'}`} />
+                                        {createdShipment?.aiCategorization?.category && createdShipment.aiCategorization.category !== 'UNKNOWN' ? (
                                             <span>AI categorized this as <span className="font-bold text-indigo-600 uppercase">{createdShipment?.aiCategorization?.category}</span></span>
                                         ) : (
                                             <span>Manual categorization pending</span>

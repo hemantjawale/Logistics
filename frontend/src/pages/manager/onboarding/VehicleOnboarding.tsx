@@ -49,7 +49,7 @@ export default function VehicleOnboarding() {
             const res = await api.get('/fleet/vehicles/dummy')
             setFormData(res.data)
             toast.success('Professional parameters generated!')
-        } catch (err) {
+        } catch {
             toast.error('Failed to generate dummy data')
         } finally {
             setGenerating(false)

@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation';
+import { Fragment, useState } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
 import { X, CheckCircle2, MapPin, Package, MessageCircle, Phone, Share2, Heart, TrendingUp, ChevronDown } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../lib/api';
 import EnhancedTrackingMap from '../EnhancedTrackingMap';
-import { useAuth } from '../../auth/AuthContext';
 
 interface CustomerLiveTrackingModalProps {
     shipmentId: string | null;
@@ -13,8 +13,7 @@ interface CustomerLiveTrackingModalProps {
 }
 
 export default function CustomerLiveTrackingModal({ shipmentId, onClose }: CustomerLiveTrackingModalProps) {
-    const { socket } = useAuth();
-    const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number } | null>(null);
+    const liveLocation = useLiveShipmentLocation(shipmentId);
     const [showDriverDetails, setShowDriverDetails] = useState(false);
 
     const { data, isLoading, error } = useQuery({
@@ -27,19 +26,7 @@ export default function CustomerLiveTrackingModal({ shipmentId, onClose }: Custo
         refetchInterval: 5000,
     });
 
-    useEffect(() => {
-        if (!socket || !shipmentId) return;
 
-        socket.emit('join-shipment', shipmentId);
-        socket.on('location-update', (location: { lat: number; lng: number }) => {
-            setLiveLocation(location);
-        });
-
-        return () => {
-            socket.emit('leave-shipment', shipmentId);
-            socket.off('location-update');
-        };
-    }, [socket, shipmentId]);
 
     if (!shipmentId) return null;
 
@@ -152,7 +139,7 @@ export default function CustomerLiveTrackingModal({ shipmentId, onClose }: Custo
                                                                         {data.shipment.assignedDriver?.name || 'Your Driver'}
                                                                     </div>
                                                                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                                                                        {data.shipment.assignedVehicle?.registrationNumber || 'On the way'}
+                                                                        {data.shipment.assignedVehicle?.plateNumber || 'On the way'}
                                                                     </div>
                                                                 </div>
                                                             </div>

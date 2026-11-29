@@ -1,8 +1,11 @@
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl, ScaleControl } from 'react-leaflet';
+import { createPortal } from 'react-dom';
+import AnimatedVehicleMarker from './tracking/AnimatedVehicleMarker';
+import MapResizeObserver from './tracking/MapResizeObserver';
+import { MapContainer, TileLayer, Popup, ZoomControl, ScaleControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { Vehicle, LocationPing } from '../types';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Maximize2, Minimize2, Layers, Map as MapIcon, Truck, Navigation, Activity, ChevronRight } from 'lucide-react';
 import { useMap } from 'react-leaflet';
 
@@ -19,14 +22,17 @@ interface FleetTrackingMapProps {
     height?: string;
 }
 
+const markerIcons = new Map<string, L.DivIcon>();
+
 export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTrackingMapProps) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [mapType, setMapType] = useState<'light' | 'dark' | 'satellite'>('light');
-    const [mapCenter, setMapCenter] = useState<[number, number]>([20.5937, 78.9629]); // Default to India center
-    const [mapZoom, setMapZoom] = useState(5);
-
+    const [fitRequest, setFitRequest] = useState(0);
     // Custom Marker Creator with status colors
     const createMarkerIcon = (status: string, isSimulated: boolean) => {
+        const key = status + ':' + isSimulated;
+        const cached = markerIcons.get(key);
+        if (cached) return cached;
         let color = '#3b82f6'; // Blue for IN_USE
         if (status === 'AVAILABLE') color = '#10b981'; // Green
         if (status === 'MAINTENANCE') color = '#f59e0b'; // Amber
@@ -42,23 +48,16 @@ export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTr
             </svg>
         `;
 
-        return L.divIcon({
+        const icon = L.divIcon({
             html: svg,
             className: 'custom-truck-marker',
             iconSize: [40, 40],
             iconAnchor: [20, 20],
             popupAnchor: [0, -20]
         });
+        markerIcons.set(key, icon);
+        return icon;
     };
-
-    // Calculate center based on vehicles if available
-    useEffect(() => {
-        if (vehicles && vehicles.length > 0) {
-            const avgLat = vehicles.reduce((sum, v) => sum + v.position.lat, 0) / vehicles.length;
-            const avgLng = vehicles.reduce((sum, v) => sum + v.position.lng, 0) / vehicles.length;
-            setMapCenter([avgLat, avgLng]);
-        }
-    }, [vehicles]);
 
     const tileUrls = {
         light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -66,46 +65,7 @@ export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTr
         satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
     };
 
-    const fitToVehicles = () => {
-        if (vehicles.length === 0) return;
-        const lats = vehicles.map(v => v.position.lat);
-        const lngs = vehicles.map(v => v.position.lng);
-        const southWest = L.latLng(Math.min(...lats), Math.min(...lngs));
-        const northEast = L.latLng(Math.max(...lats), Math.max(...lngs));
-        const bounds = L.latLngBounds(southWest, northEast);
-        bounds.pad(0.2);
-
-        setMapCenter([
-            (Math.min(...lats) + Math.max(...lats)) / 2,
-            (Math.min(...lngs) + Math.max(...lngs)) / 2
-        ]);
-
-        const latDiff = Math.max(...lats) - Math.min(...lats);
-        const lngDiff = Math.max(...lngs) - Math.min(...lngs);
-        const maxDiff = Math.max(latDiff, lngDiff);
-        const calculatedZoom = Math.max(3, Math.min(12, Math.round(8 - Math.log2(maxDiff))));
-        setMapZoom(calculatedZoom);
-    };
-
-    function MapUpdater() {
-        const map = useMap();
-        useEffect(() => {
-            if (vehicles.length > 1) {
-                const lats = vehicles.map(v => v.position.lat);
-                const lngs = vehicles.map(v => v.position.lng);
-                const southWest = L.latLng(Math.min(...lats), Math.min(...lngs));
-                const northEast = L.latLng(Math.max(...lats), Math.max(...lngs));
-                const bounds = L.latLngBounds(southWest, northEast);
-                bounds.pad(0.1);
-                map.fitBounds(bounds, { animate: true });
-            } else if (vehicles.length === 1) {
-                map.setView([vehicles[0].position.lat, vehicles[0].position.lng], 10, { animate: true });
-            }
-        }, [vehicles, map]);
-        return null;
-    }
-
-    return (
+    const content = (
         <div
             className={`glass-card overflow-hidden p-0 relative transition-all duration-300 ${isExpanded ? 'fixed inset-4 z-[2000] h-[calc(100vh-2rem)]' : ''}`}
             style={isExpanded ? {} : { height }}
@@ -154,7 +114,7 @@ export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTr
                     {mapType === 'satellite' && <Layers className="h-5 w-5" />}
                 </button>
                 <button
-                    onClick={fitToVehicles}
+                    onClick={() => setFitRequest(value => value + 1)}
                     className="p-2.5 bg-white/90 dark:bg-slate-900/90 rounded-xl shadow-lg border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:text-blue-500 transition-all"
                 >
                     <Navigation className="h-5 w-5" />
@@ -162,8 +122,8 @@ export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTr
             </div>
 
             <MapContainer
-                center={mapCenter}
-                zoom={mapZoom}
+                center={[20.5937, 78.9629]}
+                zoom={5}
                 zoomControl={false}
                 style={{ height: '100%', width: '100%' }}
                 scrollWheelZoom={isExpanded}
@@ -174,10 +134,11 @@ export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTr
                 />
                 <ZoomControl position="bottomright" />
                 <ScaleControl imperial={false} />
-                <MapUpdater />
+                <MapResizeObserver />
+                <FleetViewport vehicles={vehicles} fitRequest={fitRequest} />
 
                 {vehicles.map((v) => (
-                    <Marker
+                    <AnimatedVehicleMarker
                         key={v.vehicle._id}
                         position={[v.position.lat, v.position.lng]}
                         icon={createMarkerIcon(v.status, !!v.isSimulated)}
@@ -223,9 +184,23 @@ export default function FleetTrackingMap({ vehicles, height = '500px' }: FleetTr
                                 </div>
                             </div>
                         </Popup>
-                    </Marker>
+                    </AnimatedVehicleMarker>
                 ))}
             </MapContainer>
         </div>
     );
+  return isExpanded ? createPortal(content, document.body) : content;
+}
+
+function FleetViewport({ vehicles, fitRequest }: FleetTrackingMapProps & { fitRequest: number }) {
+    const map = useMap();
+    const initialized = useRef(false);
+    const lastFit = useRef(fitRequest);
+    useEffect(() => {
+        if (!vehicles.length || (initialized.current && lastFit.current === fitRequest)) return;
+        map.fitBounds(L.latLngBounds(vehicles.map(v => [v.position.lat, v.position.lng])), { padding: [40, 40], maxZoom: 12 });
+        initialized.current = true;
+        lastFit.current = fitRequest;
+    }, [map, vehicles, fitRequest]);
+    return null;
 }

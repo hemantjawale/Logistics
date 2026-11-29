@@ -24,8 +24,8 @@ import { sendInvoiceEmail, sendOtpEmail } from '../services/emailService.js'
 
 const pointSchema = z.object({
   name: z.string().min(1),
-  lat: z.number(),
-  lng: z.number(),
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
 })
 
 const createSchema = z.object({
@@ -97,6 +97,7 @@ export async function listShipments(req, res) {
     q.$or = [
       { createdByRole: 'MANAGER' },
       { createdByRole: 'CUSTOMER', paymentStatus: 'PAID' },
+      { createdByRole: 'CUSTOMER', paymentOption: 'PAY_LATER' },
       { createdByRole: { $exists: false } } // For legacy data or system-created ones
     ]
   }
@@ -121,21 +122,23 @@ export async function listShipments(req, res) {
 
   // Search Logic
   if (search) {
-    const searchRegex = new RegExp(search, 'i')
-    q.$or = [
+    const searchRegex = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+    q.$and = [{ $or: [
       { referenceId: searchRegex },
       { 'origin.name': searchRegex },
       { 'destination.name': searchRegex }
-    ]
+    ] }]
   }
 
-  const skip = (Number(page) - 1) * Number(limit)
+  const pageNumber = Math.max(1, Math.floor(Number(page)) || 1)
+  const pageSize = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 10))
+  const skip = (pageNumber - 1) * pageSize
 
   const [rows, total] = await Promise.all([
     Shipment.find(q)
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit))
+      .limit(pageSize)
       .lean(),
     Shipment.countDocuments(q)
   ])
@@ -149,8 +152,8 @@ export async function listShipments(req, res) {
   res.json({
     shipments: rows,
     total,
-    pages: Math.ceil(total / Number(limit)),
-    currentPage: Number(page)
+    pages: Math.ceil(total / pageSize),
+    currentPage: pageNumber
   })
 }
 
@@ -807,7 +810,7 @@ export async function listShipmentLocations(req, res) {
 
   assertShipmentAccess(req, shipment)
 
-  const rows = await LocationPing.find({ shipmentId }).sort({ ts: 1 }).lean()
+  const rows = (await LocationPing.find({ shipmentId }).sort({ ts: -1 }).limit(1000).lean()).reverse()
   res.json({ locations: rows })
 }
 
@@ -830,7 +833,7 @@ export async function getShipmentRealtimeTracking(req, res) {
   assertShipmentAccess(req, shipment);
 
   const latestPing = await LocationPing.findOne({ shipmentId }).sort({ ts: -1 }).lean();
-  const locationHistory = await LocationPing.find({ shipmentId }).sort({ ts: 1 }).limit(100).lean();
+  const locationHistory = (await LocationPing.find({ shipmentId }).sort({ ts: -1 }).limit(100).lean()).reverse();
 
   let progressPercentage = shipment.progressPercentage || 0;
   if (!progressPercentage && shipment.distanceKm && latestPing) {
@@ -840,7 +843,7 @@ export async function getShipmentRealtimeTracking(req, res) {
 
   res.json({
     shipment,
-    currentLocation: latestPing,
+    currentLocation: shipment.currentLocation && (!latestPing || new Date(shipment.currentLocation.updatedAt) > new Date(latestPing.ts)) ? shipment.currentLocation : latestPing,
     locationHistory,
     progressPercentage,
     estimatedArrival: shipment.predictedEta,
@@ -858,6 +861,9 @@ export async function getFleetRealtimePositions(req, res) {
     // 1. Try to get live location from pings (usually for IN_USE/IN_TRANSIT)
     let latestPing = await LocationPing.findOne({ vehicleId: v._id }).sort({ ts: -1 }).lean();
 
+    if (v.currentLocation && (!latestPing || new Date(v.currentLocation.updatedAt) > new Date(latestPing.ts))) {
+      latestPing = { ...v.currentLocation, ts: v.currentLocation.updatedAt };
+    }
     // 2. If no live ping, try to get current location from active shipment if applicable
     if (!latestPing && v.status === 'IN_USE') {
       const activeShipment = await Shipment.findOne({
@@ -936,6 +942,7 @@ export async function getShipmentRoute(req, res) {
   if (!shipment) return res.status(404).json({ error: { message: 'Shipment not found' } })
 
   assertShipmentAccess(req, shipment)
+  if (shipment.transportMode && shipment.transportMode !== 'ROAD') return res.json({ route: null, message: 'Carrier route pending confirmation', cached: false })
 
   if (!refresh && shipment.routeGeoJson && shipment.routeUpdatedAt) {
     return res.json({

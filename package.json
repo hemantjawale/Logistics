@@ -6,9 +6,10 @@
     "frontend"
   ],
   "scripts": {
+    "test": "npm -w backend test",
     "dev": "concurrently -n backend,frontend -c blue,green \"npm -w backend run dev\" \"npm -w frontend run dev\"",
     "build": "npm -w backend run build && npm -w frontend run build",
-    "lint": "npm -w frontend run lint || exit 0",
+    "lint": "npm -w frontend run lint",
     "db:seed": "npm -w backend run db:seed"
   },
   "devDependencies": {

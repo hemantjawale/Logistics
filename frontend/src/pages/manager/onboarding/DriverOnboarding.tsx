@@ -53,7 +53,7 @@ export default function DriverOnboarding() {
             const res = await api.get('/fleet/drivers/dummy')
             setFormData(res.data)
             toast.success('Professional driver profile generated!')
-        } catch (err) {
+        } catch {
             toast.error('Failed to generate dummy data')
         } finally {
             setGenerating(false)

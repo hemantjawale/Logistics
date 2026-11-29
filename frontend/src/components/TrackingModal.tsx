@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useLiveShipmentLocation } from '../hooks/useLiveShipmentLocation';
+import { Fragment, useState } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
 import { X, Loader2, Navigation, Clock, CheckCircle2, Circle, ShieldCheck, MapPin, Truck, AlertTriangle, ChevronDown, TrendingUp, Zap } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -15,8 +16,8 @@ interface TrackingModalProps {
 }
 
 export default function TrackingModal({ shipmentId, onClose }: TrackingModalProps) {
-    const { socket } = useAuth();
-    const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number } | null>(null);
+    const { user } = useAuth();
+    const liveLocation = useLiveShipmentLocation(shipmentId);
     const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({
         'IN_TRANSIT': true // Default expand In Transit stage
     });
@@ -25,9 +26,9 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
         queryKey: ['sim-status'],
         queryFn: () => simulationApi.getStatus(),
         refetchInterval: (query) => {
-            // @ts-ignore
             return query.state.data?.running ? 10000 : false;
         },
+        enabled: user?.role === 'MANAGER',
         refetchOnWindowFocus: true
     });
 
@@ -41,31 +42,6 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
         enabled: !!shipmentId,
         refetchInterval: simStatusQuery.data?.running ? 5000 : false,
     });
-
-    useEffect(() => {
-        if (!socket || !shipmentId) return;
-
-        console.log('Joining shipment room:', shipmentId);
-        socket.emit('join:shipment', { shipmentId });
-
-        const handler = (msg: { shipmentId?: string; lat: number; lng: number; ts?: string }) => {
-            if (msg?.shipmentId !== shipmentId) return;
-            console.log('Received location update:', msg);
-            setLiveLocation({ lat: msg.lat, lng: msg.lng });
-        };
-
-        socket.on('shipment:locationUpdate', handler);
-
-        return () => {
-            socket.off('shipment:locationUpdate', handler);
-            socket.emit('leave:shipment', { shipmentId });
-        };
-    }, [socket, shipmentId]);
-
-    // Reset live location when shipment changes
-    useEffect(() => {
-        setLiveLocation(null);
-    }, [shipmentId]);
 
     return (
         <Transition show={!!shipmentId} as={Fragment}>
@@ -93,8 +69,8 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
                             leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                             leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                         >
-                            <DialogPanel className="relative transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-4xl">
-                                <div className="absolute right-4 top-4 z-10 hidden sm:block">
+                            <DialogPanel className="relative w-full transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-4xl">
+                                <div className="absolute right-4 top-4 z-10">
                                     <button
                                         type="button"
                                         className="rounded-md bg-white dark:bg-slate-800 text-slate-400 hover:text-slate-500 focus:outline-none"
@@ -186,7 +162,6 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
                                                 {/* Analytics content will be placed here or kept blank as requested */}
                                                 <div className="p-6 flex flex-col h-full overflow-y-auto">
                                                     {(() => {
-                                                        const { user } = useAuth();
                                                         const role = user?.role || 'CUSTOMER';
 
                                                         const getTimelineTitle = () => {
@@ -242,12 +217,7 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
                                                                                 day: 'numeric',
                                                                                 hour: '2-digit',
                                                                                 minute: '2-digit'
-                                                                            }) : new Date(Date.now() + 2 * 60 * 60 * 1000).toLocaleString([], {
-                                                                                month: 'short',
-                                                                                day: 'numeric',
-                                                                                hour: '2-digit',
-                                                                                minute: '2-digit'
-                                                                            })}
+                                                                            }) : 'Awaiting ETA'}
                                                                         </div>
                                                                     </div>
 

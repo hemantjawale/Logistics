@@ -30,6 +30,7 @@ export async function getDrivingRoute({ origin, destination, waypoints = [] }) {
   try {
     const res = await fetch(url, {
       method: 'GET',
+      signal: AbortSignal.timeout(8000),
       headers: { accept: 'application/json' },
     })
 

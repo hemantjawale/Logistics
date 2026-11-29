@@ -36,22 +36,24 @@ export default function LocationSearch({ value, onChange, placeholder, className
     useEffect(() => {
         if (!debouncedQuery.trim() || (value && debouncedQuery === value.name)) {
             setSuggestions([])
+            setIsLoading(false)
             return
         }
 
+        let active = true
         async function fetchSuggestions() {
             setIsLoading(true)
             try {
                 const res = await api.get('/locations/autocomplete', { params: { input: debouncedQuery } })
-                setSuggestions(res.data.predictions || [])
-                setShowSuggestions(true)
+                if (active) { setSuggestions(res.data.predictions || []); setShowSuggestions(true) }
             } catch (err) {
                 console.error('Autocomplete error', err)
             } finally {
-                setIsLoading(false)
+                if (active) setIsLoading(false)
             }
         }
         fetchSuggestions()
+        return () => { active = false }
     }, [debouncedQuery, value])
 
     const handleSelect = async (suggestion: any) => {
@@ -107,9 +109,9 @@ export default function LocationSearch({ value, onChange, placeholder, className
                 <input
                     type="text"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(e) => { setQuery(e.target.value); if (value) onChange(null) }}
                     placeholder={placeholder || 'Search location...'}
-                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl pl-12 pr-10 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl pl-12 pr-20 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 />
                 {isLoading && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -118,6 +120,7 @@ export default function LocationSearch({ value, onChange, placeholder, className
                 )}
                 {query && !isLoading && (
                     <button
+                        type="button"
                         onClick={() => { setQuery(''); onChange(null); }}
                         className="absolute right-10 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200 dark:hover:bg-white/10 rounded-full transition-colors"
                         title="Clear"
@@ -146,6 +149,7 @@ export default function LocationSearch({ value, onChange, placeholder, className
                     >
                         {suggestions.map((s) => (
                             <button
+                                type="button"
                                 key={s.place_id}
                                 onClick={() => handleSelect(s)}
                                 className="w-full px-4 py-3 text-left text-sm hover:bg-slate-50 dark:hover:bg-white/5 border-b border-slate-50 dark:border-white/5 last:border-0 transition-colors"

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import { internationalApi } from '../api';
 import { toast } from 'react-hot-toast';
 import { Lock, Mail, User, Building, ArrowRight } from 'lucide-react';
 
@@ -14,7 +14,7 @@ const Register = () => {
         e.preventDefault();
         setLoading(true);
         try {
-            const { data } = await axios.post('http://localhost:5001/api/auth/register', formData);
+            const { data } = await internationalApi.post('/auth/register', formData);
             localStorage.setItem('international_token', data.token);
             localStorage.setItem('international_user', JSON.stringify(data.user));
             toast.success('Account created successfully!');

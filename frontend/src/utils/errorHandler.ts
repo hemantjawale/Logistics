@@ -12,6 +12,7 @@ export function handleApiError(error: unknown): ApiError {
     if ('response' in error) {
       const axiosError = error as { response?: { data?: any; status?: number } };
       const message = axiosError.response?.data?.error?.message 
+        || (typeof axiosError.response?.data?.error === 'string' ? axiosError.response.data.error : undefined)
         || axiosError.response?.data?.message 
         || `API Error: ${axiosError.response?.status || 'Unknown'}`;
       

@@ -22,6 +22,7 @@ api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     console.error('API Error:', error);
-    throw handleApiError(error);
+    error.message = handleApiError(error).message;
+    return Promise.reject(error);
   }
 )

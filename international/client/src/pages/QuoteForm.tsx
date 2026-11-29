@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle, Plane, Ship, Truck } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Plane, Ship, Truck, TrainFront } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { internationalApi } from '../api';
 import { toast } from 'react-hot-toast';
 
 const QuoteForm = () => {
@@ -12,10 +12,23 @@ const QuoteForm = () => {
         origin: '',
         destination: '',
         weight: '',
-        type: 'AIR'
+        type: 'AIR',
+        commodity: 'General Cargo',
+        businessType: 'B2B'
     });
 
-    const handleNext = () => setStep(s => s + 1);
+    const [loading, setLoading] = useState(false);
+    const handleNext = () => {
+        if (step === 1 && (!formData.origin.trim() || !formData.destination.trim())) { toast.error('Enter origin and destination'); return; }
+        if (step === 2 && (!Number.isFinite(Number(formData.weight)) || Number(formData.weight) <= 0)) { toast.error('Enter a positive weight'); return; }
+        setStep(s => s + 1);
+    };
+    const submitQuote = async () => {
+        setLoading(true);
+        try { await internationalApi.post('/quotes', { ...formData, weight: Number(formData.weight) }); toast.success('Quote requested'); navigate('/dashboard'); }
+        catch { toast.error('Could not submit quote. Please sign in and try again.'); }
+        finally { setLoading(false); }
+    };
     const handleBack = () => setStep(s => s - 1);
 
     const steps = [
@@ -97,7 +110,7 @@ const QuoteForm = () => {
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-slate-400 mb-1">Commodity Type</label>
-                                        <select className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-brand-light outline-none">
+                                        <select value={formData.commodity} onChange={e => setFormData({ ...formData, commodity: e.target.value })} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-brand-light outline-none">
                                             <option>General Cargo</option>
                                             <option>Perishable</option>
                                             <option>Hazardous / DG</option>
@@ -113,6 +126,7 @@ const QuoteForm = () => {
                                 <h2 className="text-2xl font-bold">Select Service</h2>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     {[
+                                        { id: 'RAIL', label: 'Rail Freight', icon: <TrainFront className="w-6 h-6" />, time: 'Schedule on request' },
                                         { id: 'AIR', label: 'Air Freight', icon: <Plane className="w-6 h-6" />, time: '2-4 Days' },
                                         { id: 'OCEAN', label: 'Ocean Freight', icon: <Ship className="w-6 h-6" />, time: '20-30 Days' },
                                         { id: 'ROAD', label: 'Cross-Border Truck', icon: <Truck className="w-6 h-6" />, time: '5-10 Days' },
@@ -131,10 +145,10 @@ const QuoteForm = () => {
 
                                 <div className="mt-8 p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
                                     <div className="flex justify-between items-center">
-                                        <span className="text-emerald-400 font-medium">AI Estimated Price:</span>
-                                        <span className="text-2xl font-bold text-white">$ 1,240.00</span>
+                                        <span className="text-emerald-400 font-medium">Carrier quote:</span>
+                                        <span className="text-2xl font-bold text-white">On request</span>
                                     </div>
-                                    <p className="text-xs text-slate-400 mt-1">Based on current market rates and historical data.</p>
+                                    <p className="text-xs text-slate-400 mt-1">Our team will confirm pricing, availability, and transit time.</p>
                                 </div>
                             </div>
                         )}
@@ -152,8 +166,8 @@ const QuoteForm = () => {
                                 Continue
                             </button>
                         ) : (
-                            <button className="bg-brand text-white px-8 py-2 rounded-lg font-semibold hover:bg-brand-dark transition-colors shadow-lg shadow-brand/25">
-                                Request Quote
+                            <button disabled={loading} onClick={submitQuote} className="bg-brand text-white px-8 py-2 rounded-lg font-semibold hover:bg-brand-dark transition-colors shadow-lg shadow-brand/25">
+                                {loading ? 'Submitting…' : 'Request Quote'}
                             </button>
                         )}
                     </div>

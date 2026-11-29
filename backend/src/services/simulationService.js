@@ -1,3 +1,4 @@
+import { advanceRoute } from '../utils/routeProgress.js';
 import { Shipment } from '../models/Shipment.js';
 import { Vehicle } from '../models/Vehicle.js';
 import { LocationPing } from '../models/LocationPing.js';
@@ -6,6 +7,7 @@ import { createNotification } from './notificationService.js';
 import { User } from '../models/User.js';
 
 let simulationInterval = null;
+let tickRunning = false;
 
 import { getDrivingRoute } from './routeService.js';
 
@@ -17,9 +19,12 @@ export function startSimulation() {
     console.log('[SIMULATION] Engine Started');
 
     simulationInterval = setInterval(async () => {
+        if (tickRunning) return;
+        tickRunning = true;
         try {
             const shipments = await Shipment.find({
-                status: { $in: ['DISPATCHED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'PICKED_UP'] }
+                status: { $in: ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'PICKED_UP'] },
+                transportMode: { $nin: ['RAIL', 'SEA'] }
             });
 
             const io = getIO();
@@ -27,6 +32,7 @@ export function startSimulation() {
             if (shipments.length === 0) return;
 
             for (const s of shipments) {
+                if (!simulationInterval) break;
                 // Ensure Route Exists
                 if (!s.routeGeoJson || !s.routeGeoJson.coordinates || s.routeGeoJson.coordinates.length < 2) {
                     try {
@@ -47,23 +53,10 @@ export function startSimulation() {
                 if (!s.routeGeoJson || !s.routeGeoJson.coordinates) continue;
 
                 const routePoints = s.routeGeoJson.coordinates; // [[lng, lat]]
-                let idx = s.currentRouteIndex || 0;
-
-                // Move forward by constant steps (e.g. 5 points per tick to be visible)
-                // OSRM points are dense.
-                const speedMultiplier = 3;
-                let nextIdx = idx + speedMultiplier;
-
-                if (nextIdx >= routePoints.length) {
-                    nextIdx = routePoints.length - 1;
-                    // Arrived? Maybe stop? allow looping or stay at end
-                }
-
-                const nextPoint = routePoints[nextIdx]; // [lng, lat]
-                if (!nextPoint) continue;
-
-                const newLat = nextPoint[1];
-                const newLng = nextPoint[0];
+                if ((s.currentRouteIndex || 0) >= routePoints.length - 1) continue;
+                const next = advanceRoute(routePoints, s.currentRouteIndex || 0, 60 * 2 / 3600);
+                const newLat = next.lat;
+                const newLng = next.lng;
 
                 // Update location
                 s.currentLocation = {
@@ -71,10 +64,10 @@ export function startSimulation() {
                     lng: newLng,
                     updatedAt: new Date()
                 };
-                s.currentRouteIndex = nextIdx;
+                s.currentRouteIndex = next.index;
 
                 // Progress
-                const progress = Math.min(100, Math.round((nextIdx / routePoints.length) * 100));
+                const progress = next.progress;
                 s.progressPercentage = progress;
 
                 await s.save();
@@ -85,7 +78,7 @@ export function startSimulation() {
                     if (vehicle) {
                         // 1. Update Location
                         vehicle.currentLocation = { lat: newLat, lng: newLng, updatedAt: new Date() };
-                        vehicle.odometerKm += 0.5; // Simulate distance increase
+                        vehicle.odometerKm = (vehicle.odometerKm || 0) + 60 * 2 / 3600; // Simulate distance increase
 
                         // 2. Simulate Fuel Consumption
                         // Consumes 0.05 to 0.15 liters per tick
@@ -94,7 +87,7 @@ export function startSimulation() {
 
                         // 3. Simulate Chiller Temperature (if refrigerated)
                         if (vehicle.isRefrigerated) {
-                            if (!vehicle.currentTemperatureC) vehicle.currentTemperatureC = -20;
+                            if (vehicle.currentTemperatureC == null) vehicle.currentTemperatureC = -20;
                             // Small fluctuation
                             const change = (Math.random() - 0.5) * 0.5;
                             vehicle.currentTemperatureC += change;
@@ -133,7 +126,7 @@ export function startSimulation() {
 
                         // Emit Fleet Update with IoT Data
                         if (io) {
-                            io.emit('fleet:iotUpdate', {
+                            io.to('role:MANAGER').emit('fleet:iotUpdate', {
                                 vehicleId: vehicle._id,
                                 plateNumber: vehicle.plateNumber,
                                 fuel: vehicle.currentFuelLiters,
@@ -166,6 +159,8 @@ export function startSimulation() {
             }
         } catch (e) {
             console.error('[SIMULATION] Step Error:', e);
+        } finally {
+            tickRunning = false;
         }
     }, 2000);
 

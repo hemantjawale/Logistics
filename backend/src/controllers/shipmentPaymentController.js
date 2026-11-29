@@ -30,11 +30,14 @@ export async function verifyShipmentPayment(req, res) {
         const paymentDetails = await fetchPaymentDetails(razorpayPaymentId);
 
         // 3. Find pending shipment data
-        const pending = await PendingShipment.findOne({ razorpayOrderId });
+        const pending = await PendingShipment.findOne({ razorpayOrderId, customerId });
         if (!pending) {
             return res.status(404).json({ error: 'Pending shipment session not found or already processed' });
         }
 
+        if (paymentDetails.orderId !== razorpayOrderId || paymentDetails.currency !== 'INR' || paymentDetails.amount !== (pending.shipmentData.paymentAmountCharged || 1) || paymentDetails.status !== 'captured') {
+            return res.status(400).json({ error: 'Payment is not captured or does not match this order' });
+        }
         const shipmentData = pending.shipmentData;
         shipmentData.paymentStatus = 'PAID';
         shipmentData.razorpayPaymentId = razorpayPaymentId;
@@ -108,28 +111,10 @@ export async function handlePaymentFailure(req, res) {
     const { shipmentId, razorpayOrderId, error } = req.body;
     const customerId = req.user._id;
 
-    // Cleanup PendingShipment if it exists
-    if (razorpayOrderId) {
-        await PendingShipment.deleteOne({ razorpayOrderId });
-    }
-
-    if (shipmentId && shipmentId !== 'PENDING') {
-        const shipment = await Shipment.findById(shipmentId);
-        if (shipment) {
-            shipment.paymentStatus = 'FAILED';
-            await shipment.save();
-        }
-    }
-
-    await ShipmentPayment.create({
-        shipmentId: shipmentId === 'PENDING' ? null : shipmentId,
-        customerId,
-        actualAmount: 0, // Would need to retrieve from metadata if we wanted this
-        chargedAmount: 1,
-        razorpayOrderId,
-        status: 'FAILED',
-        failureReason: typeof error === 'string' ? error : JSON.stringify(error)
-    });
-
-    res.json({ message: 'Failure recorded' });
+    // Dismissing checkout is retryable; do not delete the booking or downgrade a paid shipment.
+    const pending = await PendingShipment.findOne({ razorpayOrderId, customerId });
+    const shipment = shipmentId && shipmentId !== 'PENDING' ? await Shipment.findOne({ _id: shipmentId, customerId }) : null;
+    if (!pending && !shipment) return res.status(404).json({ error: 'Payment session not found' });
+    await audit({ actorId: customerId, action: 'SHIPMENT_PAYMENT_ATTEMPT_FAILED', entityType: 'Shipment', entityId: shipment?._id || pending._id, metadata: { razorpayOrderId, reason: typeof error === 'string' ? error : 'Payment cancelled' } });
+    res.json({ message: 'Payment attempt recorded; booking remains available for retry' });
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Globe from 'react-globe.gl';
 import { motion } from 'framer-motion';
 import { ArrowRight, Globe as GlobeIcon, Package, ShieldCheck, User } from 'lucide-react';

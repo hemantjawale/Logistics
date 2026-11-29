@@ -11,7 +11,6 @@ export const useShipmentData = (id?: string) => {
     queryFn: () => simulationApi.getStatus(),
     enabled: user?.role === 'MANAGER',
     refetchInterval: (query) => {
-      // @ts-ignore
       return query.state.data?.running ? 10000 : false;
     },
     refetchOnWindowFocus: true

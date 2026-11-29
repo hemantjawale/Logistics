@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 /* eslint-disable react-refresh/only-export-components */
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
@@ -51,10 +52,11 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'))
   const [user, setUser] = useState<User | null>(() => {
     const raw = localStorage.getItem('user')
-    return raw ? (JSON.parse(raw) as User) : null
+    try { return raw ? (JSON.parse(raw) as User) : null } catch { return null }
   })
   const [isLoading, setIsLoading] = useState(true)
 
@@ -130,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout() {
+    queryClient.clear()
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setToken(null)

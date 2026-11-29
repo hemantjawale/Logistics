@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import 'leaflet/dist/leaflet.css'
@@ -12,7 +13,6 @@ import { SHIPMENT_STATUSES } from '../../constants'
 import type { Shipment } from '../../types'
 import { formatDate, formatDistance, buildDocumentUrl } from '../../utils'
 import { handleApiError } from '../../utils/errorHandler'
-import { getAppType } from '../../utils/subdomainUtils'
 import { shipmentApi, documentApi, simulationApi } from '../../services/apiService'
 import ErrorDisplay from '../../components/ErrorDisplay'
 import Skeleton from '../../components/Skeleton'
@@ -38,10 +38,9 @@ export default function ShipmentDetail() {
 
   const { id } = useParams()
   const nav = useNavigate()
-  const { socket, user } = useAuth()
-  const appType = getAppType()
-  const isManagerPortal = appType === 'MANAGER'
-  const [live, setLive] = useState<{ lat: number; lng: number; ts?: string } | null>(null)
+  const { user } = useAuth()
+  const isManagerPortal = user?.role === 'MANAGER'
+  const live = useLiveShipmentLocation(id)
 
   const [assignDriverId, setAssignDriverId] = useState<string | null>(null)
   const [assignVehicleId, setAssignVehicleId] = useState<string | null>(null)
@@ -118,23 +117,7 @@ export default function ShipmentDetail() {
     enabled: !!id,
   })
 
-  useEffect(() => {
-    if (!socket || !id) return
 
-    socket.emit('join:shipment', { shipmentId: id })
-
-    const handler = (msg: { shipmentId?: string; lat: number; lng: number; ts?: string }) => {
-      if (msg?.shipmentId !== id) return
-      setLive({ lat: msg.lat, lng: msg.lng, ts: msg.ts })
-    }
-
-    socket.on('shipment:locationUpdate', handler)
-
-    return () => {
-      socket.off('shipment:locationUpdate', handler)
-      socket.emit('leave:shipment', { shipmentId: id })
-    }
-  }, [socket, id])
 
 
   if (shipmentData.isLoading) return <ShipmentDetailSkeleton />

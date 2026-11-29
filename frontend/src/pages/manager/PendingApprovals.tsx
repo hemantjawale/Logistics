@@ -108,7 +108,7 @@ export default function PendingApprovals() {
                                         <div>
                                             <div className="flex items-center gap-3">
                                                 <h4 className="font-black text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors uppercase tracking-tight">
-                                                    {s.referenceId}
+                                                    {s.referenceId} · {s.transportMode || 'ROAD'} · {s.businessType || 'B2C'}
                                                 </h4>
                                                 <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${s.paymentStatus === 'PAID' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
                                                     }`}>

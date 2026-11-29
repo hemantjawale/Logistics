@@ -31,6 +31,9 @@ const shipmentSchema = new mongoose.Schema(
 
     shipmentType: { type: String, enum: SHIPMENT_TYPES, default: 'KIRANA', index: true },
 
+    transportMode: { type: String, enum: ['ROAD', 'RAIL', 'SEA'], default: 'ROAD', index: true },
+    businessType: { type: String, enum: ['B2B', 'B2C', 'C2C'], default: 'B2C', index: true },
+
     // Computed fields (heuristics for hackathon demo)
     distanceKm: { type: Number },
     distanceRemainingKm: { type: Number },

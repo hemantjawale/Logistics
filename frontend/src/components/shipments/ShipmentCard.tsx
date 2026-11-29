@@ -59,7 +59,7 @@ export default function ShipmentCard({ shipment, viewMode, onTrack }: ShipmentCa
                     {shipment.referenceId}
                 </h3>
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-6">
-                    {SHIPMENT_TYPES.find(t => t.value === shipment.shipmentType)?.label} • {formatDistance(shipment.distanceKm)}
+                    {shipment.transportMode || 'ROAD'} · {shipment.businessType || 'B2C'} · {SHIPMENT_TYPES.find(t => t.value === shipment.shipmentType)?.label} • {formatDistance(shipment.distanceKm)}
                 </p>
 
                 <div className="space-y-4 mt-auto">

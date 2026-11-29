@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import Vapi from '@vapi-ai/web'
 
 type VapiClient = InstanceType<typeof Vapi>
@@ -10,14 +10,14 @@ interface VapiWidgetProps {
 }
 
 const VapiWidget: React.FC<VapiWidgetProps> = ({ apiKey, assistantId, config = {} }) => {
-  const [vapi, setVapi] = useState<VapiClient | null>(null)
+  const vapi = useRef<VapiClient | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [transcript, setTranscript] = useState<Array<{ role: string; text: string }>>([])
 
   useEffect(() => {
     const vapiInstance = new Vapi(apiKey)
-    setVapi(vapiInstance)
+    vapi.current = vapiInstance
 
     // Event listeners
     vapiInstance.on('call-start', () => {
@@ -63,14 +63,14 @@ const VapiWidget: React.FC<VapiWidgetProps> = ({ apiKey, assistantId, config = {
   }, [apiKey])
 
   const startCall = () => {
-    if (vapi) {
-      vapi.start(assistantId, config)
+    if (vapi.current) {
+      vapi.current.start(assistantId, config)
     }
   }
 
   const endCall = () => {
-    if (vapi) {
-      vapi.stop()
+    if (vapi.current) {
+      vapi.current.stop()
     }
   }
 

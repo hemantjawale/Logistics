@@ -1,3 +1,4 @@
+import { customerBookingSchema } from '../validation/customerBooking.js'
 import { Shipment } from '../models/Shipment.js'
 import { LocationPing } from '../models/LocationPing.js'
 import { Vehicle } from '../models/Vehicle.js'
@@ -20,7 +21,7 @@ export async function addLocationPing({ shipmentId, driverId, lat, lng, speedKmp
     err.statusCode = 400
     throw err
   }
-  if (typeof lat !== 'number' || typeof lng !== 'number') {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     const err = new Error('lat/lng are required')
     err.statusCode = 400
     throw err
@@ -59,7 +60,10 @@ export async function addLocationPing({ shipmentId, driverId, lat, lng, speedKmp
     throw err
   }
 
-  const pingTs = ts ?? new Date()
+  const pingTs = ts ? new Date(ts) : new Date()
+  if (!Number.isFinite(pingTs.getTime())) {
+    throw Object.assign(new Error('Invalid location timestamp'), { statusCode: 400 })
+  }
 
   const prev = await LocationPing.findOne({ shipmentId: shipment._id, driverId }).sort({ ts: -1 }).lean()
 
@@ -447,6 +451,10 @@ export async function autoAssignShipment({ shipmentId, actorId, requiredCapacity
     throw err;
   }
 
+  if (shipment.transportMode && shipment.transportMode !== 'ROAD') {
+    throw Object.assign(new Error('Rail and sea shipments require carrier coordination, not road vehicle assignment'), { statusCode: 400 });
+  }
+
   // Find nearest available vehicle and driver within 10km radius
   const { vehicle, driver, candidates, matchedVehicles } = await findNearestAvailableResources({
     origin: shipment.origin,
@@ -522,6 +530,10 @@ export async function assignShipment({ shipmentId, vehicleId, driverId, actorId 
     const err = new Error('Shipment not found')
     err.statusCode = 404
     throw err
+  }
+
+  if (shipment.transportMode && shipment.transportMode !== 'ROAD') {
+    throw Object.assign(new Error('Rail and sea shipments require carrier coordination, not road vehicle assignment'), { statusCode: 400 });
   }
 
   const vehicle = await Vehicle.findById(vehicleId)
@@ -612,8 +624,19 @@ export async function autoAssignCustomerShipment({ origin, weightKg }) {
  * Prepare shipment data without saving to DB
  */
 export async function prepareCustomerShipment({ customerId, data }) {
-  const { origin, destination, goodsImages, packageDetails, deliveryType, pricingMode, customPrice, category, customCategory, consigneeName, consigneeContact } = data;
+  const { origin, destination, goodsImages, packageDetails, deliveryType, pricingMode, customPrice, category, customCategory, consigneeName, consigneeContact, transportMode, businessType } = customerBookingSchema.parse(data);
 
+  // Rail and sea bookings require a carrier quote; do not assign road resources or road prices.
+  if (transportMode !== 'ROAD') {
+    return {
+      referenceId: 'JSHS-' + crypto.randomUUID().slice(0, 8).toUpperCase(),
+      origin, destination, transportMode, businessType, goodsImages, packageDetails,
+      deliveryType: 'standard', shipmentType: category || 'KIRANA', customGoodsCategory: customCategory,
+      consignee: { name: consigneeName, contact: consigneeContact },
+      customerId, createdBy: customerId, createdByRole: 'CUSTOMER', status: 'CREATED',
+      approvalStatus: 'PENDING_APPROVAL', paymentOption: 'PAY_LATER', paymentStatus: 'PENDING'
+    };
+  }
   // 1. Calculate distance
   const distance = haversineKm(origin, destination);
 
@@ -665,6 +688,8 @@ export async function prepareCustomerShipment({ customerId, data }) {
 
   return {
     referenceId,
+    transportMode,
+    businessType,
     origin,
     destination,
     createdBy: customerId,

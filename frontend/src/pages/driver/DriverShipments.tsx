@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Search, LayoutGrid, LayoutList, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -38,9 +38,6 @@ export default function DriverShipments() {
         }
     })
 
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch, status, activeTab])
 
     if (isError) return <ErrorDisplay message="Failed to load your assignments." onRetry={refetch} />
 
@@ -87,14 +84,14 @@ export default function DriverShipments() {
             {/* Tab Navigation */}
             <div className="flex items-center gap-8 border-b border-slate-100 dark:border-white/5 px-2">
                 <button
-                    onClick={() => setActiveTab('active')}
+                    onClick={() => { setActiveTab('active'); setPage(1) }}
                     className={`pb-4 text-xs font-black uppercase tracking-widest transition-all relative ${activeTab === 'active' ? 'text-emerald-500' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                     Priority Assignments
                     {activeTab === 'active' && <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500 rounded-t-full" />}
                 </button>
                 <button
-                    onClick={() => setActiveTab('past')}
+                    onClick={() => { setActiveTab('past'); setPage(1) }}
                     className={`pb-4 text-xs font-black uppercase tracking-widest transition-all relative ${activeTab === 'past' ? 'text-emerald-500' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                     Historical Logs
@@ -108,7 +105,7 @@ export default function DriverShipments() {
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
                     <input
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => { setSearch(e.target.value); setPage(1) }}
                         placeholder="Search your assigned dockets..."
                         className="w-full bg-transparent pl-12 pr-4 py-3 text-sm font-bold focus:outline-none placeholder:text-slate-400 dark:text-white"
                     />

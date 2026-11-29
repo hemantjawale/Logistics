@@ -40,6 +40,7 @@ export function Layout() {
 
     // 1. Overview
     const overview = [
+      { to: '/app/services', label: 'Logistics Services', icon: Package },
       { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ]
     if (role === 'MANAGER') {
@@ -120,7 +121,7 @@ export function Layout() {
       title: 'System',
       items: [
         { to: '/app/notifications', label: 'Notifications', icon: Bell },
-        { to: '/app/settings', label: 'Settings', icon: Settings },
+        { to: '/app/profile', label: 'Profile', icon: Settings },
       ]
     })
 
