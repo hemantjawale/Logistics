@@ -225,27 +225,40 @@ export default function PendingApprovals() {
 
                                     {/* Actions */}
                                     <div className="space-y-3 pt-6 border-t border-slate-100 dark:border-white/5">
-                                        <button
-                                            onClick={() => approveMutation.mutate(selectedShipment._id)}
-                                            disabled={approveMutation.isPending || selectedShipment.paymentStatus !== 'PAID'}
-                                            className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-lg hover:bg-indigo-700 disabled:opacity-50 transition-all shadow-xl shadow-indigo-600/20 active:scale-95 flex items-center justify-center gap-2"
-                                        >
-                                            {approveMutation.isPending ? <Loader className="animate-spin h-5 w-5" /> : <CheckCircle className="h-5 w-5" />}
-                                            Approve & Dispatch
-                                        </button>
-                                        <button
-                                            onClick={() => setShowRejectModal(true)}
-                                            disabled={rejectMutation.isPending}
-                                            className="w-full py-3 text-red-500 dark:text-red-400 font-bold hover:bg-red-50 dark:hover:bg-red-500/5 rounded-xl transition-all flex items-center justify-center gap-2"
-                                        >
-                                            <XCircle className="h-5 w-5" />
-                                            Reject Shipment
-                                        </button>
-                                        {selectedShipment.paymentStatus !== 'PAID' && (
-                                            <p className="text-[10px] text-center text-amber-600 font-bold uppercase tracking-wider">
-                                                Approval disabled: Payment pending
-                                            </p>
-                                        )}
+                                        {(() => {
+                                            const isPayLater = selectedShipment.paymentOption === 'PAY_LATER'
+                                            const canApprove = isPayLater || selectedShipment.paymentStatus === 'PAID'
+                                            return (
+                                                <>
+                                                    <button
+                                                        onClick={() => approveMutation.mutate(selectedShipment._id)}
+                                                        disabled={approveMutation.isPending || !canApprove}
+                                                        className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-lg hover:bg-indigo-700 disabled:opacity-50 transition-all shadow-xl shadow-indigo-600/20 active:scale-95 flex items-center justify-center gap-2"
+                                                    >
+                                                        {approveMutation.isPending ? <Loader className="animate-spin h-5 w-5" /> : <CheckCircle className="h-5 w-5" />}
+                                                        Approve & Dispatch
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setShowRejectModal(true)}
+                                                        disabled={rejectMutation.isPending}
+                                                        className="w-full py-3 text-red-500 dark:text-red-400 font-bold hover:bg-red-50 dark:hover:bg-red-500/5 rounded-xl transition-all flex items-center justify-center gap-2"
+                                                    >
+                                                        <XCircle className="h-5 w-5" />
+                                                        Reject Shipment
+                                                    </button>
+                                                    {isPayLater && selectedShipment.paymentStatus !== 'PAID' && (
+                                                        <p className="text-[10px] text-center text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider">
+                                                            Pay Later Order: Ready for Manager Approval & Dispatch
+                                                        </p>
+                                                    )}
+                                                    {!canApprove && (
+                                                        <p className="text-[10px] text-center text-amber-600 font-bold uppercase tracking-wider">
+                                                            Approval disabled: Payment pending
+                                                        </p>
+                                                    )}
+                                                </>
+                                            )
+                                        })()}
                                     </div>
                                 </div>
                             </div>

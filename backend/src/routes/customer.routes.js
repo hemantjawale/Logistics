@@ -15,9 +15,9 @@ export const customerRouter = Router()
 customerRouter.use(requireAuth)
 
 // Customer Self-Service Routes
-customerRouter.post('/shipments', requireRole('CUSTOMER'), asyncHandler(handleCustomerCreateShipment))
-customerRouter.post('/payments/verify', requireRole('CUSTOMER'), asyncHandler(verifyShipmentPayment))
-customerRouter.post('/payments/failure', requireRole('CUSTOMER'), asyncHandler(handlePaymentFailure))
+customerRouter.post('/shipments', requireRole(['CUSTOMER', 'MANAGER']), asyncHandler(handleCustomerCreateShipment))
+customerRouter.post('/payments/verify', requireRole(['CUSTOMER', 'MANAGER']), asyncHandler(verifyShipmentPayment))
+customerRouter.post('/payments/failure', requireRole(['CUSTOMER', 'MANAGER']), asyncHandler(handlePaymentFailure))
 
 // Manager Approval Routes
 customerRouter.get('/approvals/pending', requireRole('MANAGER'), asyncHandler(getPendingCustomerShipments))

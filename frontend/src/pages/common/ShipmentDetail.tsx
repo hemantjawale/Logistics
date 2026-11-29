@@ -134,7 +134,8 @@ export default function ShipmentDetail() {
     queryKey: ['marketplacePartners'],
     queryFn: async () => {
       const res = await api.get('/marketplace/partners')
-      return res.data.partners as any[]
+      const raw = res.data.partners || []
+      return raw.map((item: any) => item.partner || item).filter((p: any) => p?.organizationId)
     },
     enabled: !!user && user.role !== 'DRIVER',
   })

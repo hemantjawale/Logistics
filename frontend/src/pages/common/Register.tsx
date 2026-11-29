@@ -170,7 +170,7 @@ export default function Register() {
                 <div className="relative group">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 transition-colors group-focus-within:text-cyan-500" />
                   <motion.input
-                    whileFocus={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.8)" }}
+                    whileFocus={{ scale: 1.02 }}
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -185,7 +185,7 @@ export default function Register() {
                 <div className="relative group">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 transition-colors group-focus-within:text-cyan-500" />
                   <motion.input
-                    whileFocus={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.8)" }}
+                    whileFocus={{ scale: 1.02 }}
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -200,7 +200,7 @@ export default function Register() {
                 <div className="relative group">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 transition-colors group-focus-within:text-cyan-500" />
                   <motion.input
-                    whileFocus={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.8)" }}
+                    whileFocus={{ scale: 1.02 }}
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                     value={phone}
                     onChange={(e) => {
@@ -218,7 +218,7 @@ export default function Register() {
                 <div className="relative group">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 transition-colors group-focus-within:text-cyan-500" />
                   <motion.input
-                    whileFocus={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.8)" }}
+                    whileFocus={{ scale: 1.02 }}
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                     type="password"
                     value={password}

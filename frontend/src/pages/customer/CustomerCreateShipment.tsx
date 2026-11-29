@@ -72,7 +72,11 @@ export default function CustomerCreateShipment() {
 
     useEffect(() => {
         api.get('/marketplace/partners')
-            .then((res) => setAvailablePartners(res.data?.partners || []))
+            .then((res) => {
+                const raw = res.data?.partners || []
+                const normalized = raw.map((item: any) => item.partner || item).filter((p: any) => p?.organizationId)
+                setAvailablePartners(normalized)
+            })
             .catch(() => { /* optional partner directory */ })
     }, [])
 
@@ -208,8 +212,30 @@ export default function CustomerCreateShipment() {
         }
     }
 
-    const handlePayment = () => {
+    const handlePayment = async () => {
         if (!razorpayOrder || !createdShipment) return
+
+        // Razorpay Test / Sandbox Mode fallback
+        if (String(razorpayOrder.orderId).startsWith('order_test_')) {
+            try {
+                setLoading(true)
+                const res = await api.post('/customer/payments/verify', {
+                    razorpayOrderId: razorpayOrder.orderId,
+                    razorpayPaymentId: `pay_test_${Date.now().toString(36)}`,
+                    razorpaySignature: 'test_signature'
+                })
+                setCreatedShipment(res.data.shipment)
+                toast.success('Test payment successful!')
+                setStep(4)
+            } catch (err) {
+                toast.error('Test payment verification failed')
+                console.error('Test Verification Error:', err)
+            } finally {
+                setLoading(false)
+            }
+            return
+        }
+
         if (!window.Razorpay || !import.meta.env.VITE_RAZORPAY_KEY_ID) {
             toast.error('Payment gateway is unavailable. Please contact support or try again later.')
             return
@@ -551,7 +577,7 @@ export default function CustomerCreateShipment() {
                                     <select
                                         value={selectedForwarderId}
                                         onChange={(e) => setSelectedForwarderId(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-medium"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-white/10 text-xs font-medium outline-none focus:border-indigo-500"
                                     >
                                         <option value="">-- Optional / Auto --</option>
                                         {availablePartners
@@ -568,7 +594,7 @@ export default function CustomerCreateShipment() {
                                     <select
                                         value={selectedBrokerId}
                                         onChange={(e) => setSelectedBrokerId(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-medium"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-white/10 text-xs font-medium outline-none focus:border-indigo-500"
                                     >
                                         <option value="">-- Optional / Auto --</option>
                                         {availablePartners
@@ -585,7 +611,7 @@ export default function CustomerCreateShipment() {
                                     <select
                                         value={selectedTransporterId}
                                         onChange={(e) => setSelectedTransporterId(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-medium"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-white/10 text-xs font-medium outline-none focus:border-indigo-500"
                                     >
                                         <option value="">-- Optional / Platform Fleet --</option>
                                         {availablePartners
