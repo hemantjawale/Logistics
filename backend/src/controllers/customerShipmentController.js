@@ -1,3 +1,4 @@
+import { Vehicle } from '../models/Vehicle.js';
 import { prepareCustomerShipment, createCustomerShipment } from '../services/shipmentService.js';
 import { categorizeGoods } from '../services/aiCategorizationService.js';
 import { createShipmentOrder } from '../services/razorpayService.js';
@@ -144,6 +145,11 @@ export async function approveCustomerShipment(req, res) {
     }
 
     if (shipment.approvalStatus !== 'PENDING_APPROVAL') return res.status(409).json({ error: 'Shipment has already been reviewed' });
+    if (shipment.assignedDriverId && shipment.assignedVehicleId) {
+        const busyDriver = await Shipment.exists({ _id: { $ne: shipment._id }, assignedDriverId: shipment.assignedDriverId, status: { $in: ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED', 'OUT_FOR_DELIVERY'] } });
+        const reserved = !busyDriver && await Vehicle.findOneAndUpdate({ _id: shipment.assignedVehicleId, status: 'AVAILABLE' }, { $set: { status: 'IN_USE' } });
+        if (!reserved) { shipment.assignedDriverId = undefined; shipment.assignedVehicleId = undefined; }
+    }
     shipment.approvalStatus = 'APPROVED';
     shipment.approvedBy = managerId;
     shipment.approvedAt = new Date();
@@ -160,7 +166,7 @@ export async function approveCustomerShipment(req, res) {
     if (shipment.customerId) {
         await createNotification({
             userId: shipment.customerId,
-            message: `Your shipment ${shipment.referenceId} has been approved and assigned!`,
+            message: `Your shipment ${shipment.referenceId} has been approved${shipment.status === 'ASSIGNED' ? ' and assigned' : '; scheduling is pending'}!`,
             type: 'SHIPMENT_APPROVED',
             severity: 'SUCCESS'
         });

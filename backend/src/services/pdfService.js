@@ -230,7 +230,7 @@ function renderProofOfDelivery(doc, shipment, actor) {
   y += 15
   doc.fontSize(10).font('Helvetica').fillColor('#166534')
   doc.text('Actual Delivery Time: ' + (shipment.lastEventAt ? new Date(shipment.lastEventAt).toLocaleString() : 'N/A'), 55, y)
-  doc.text('Delivery OTP Verified: YES (Consignee Auth)', 55, y + 20)
+  doc.text('Delivery recorded by authorized staff', 55, y + 20)
   doc.text('Recipient Name: ' + (shipment.consignee?.name || 'N/A'), 55, y + 40)
   doc.text('System Reference: ' + shipment._id, 55, y + 60)
 

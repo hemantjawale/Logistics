@@ -88,11 +88,7 @@ export default function ManagerDashboard() {
                                 </p>
                             </div>
                             <div className="flex items-center gap-4">
-                                <select className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white focus:outline-none hover:bg-white/10 transition-colors appearance-none cursor-pointer min-w-[140px]">
-                                    <option className="bg-slate-900">System Logs</option>
-                                    <option className="bg-slate-900">Resource Map</option>
-                                    <option className="bg-slate-900">Audit Vault</option>
-                                </select>
+<Link to="/app/audit" className="rounded-xl bg-white/10 px-4 py-2 text-sm">View audit logs</Link>
                                 <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${simStatusQuery.data?.running ? 'bg-emerald-500/10 text-emerald-400' : 'bg-white/5 text-slate-500'}`}>
                                     <Activity className={`h-4 w-4 ${simStatusQuery.data?.running ? 'animate-pulse' : ''}`} />
                                 </div>
@@ -208,7 +204,7 @@ export default function ManagerDashboard() {
                         <IntelligenceComponent
                             title="Weather Impact"
                             icon={ThermometerSun}
-                            status={kpis?.weatherImpact?.risk === 'high' ? 'HIGH' : 'LOW'}
+                            status={(kpis.weatherImpact?.risk || 'unknown').toUpperCase()}
                             desc={kpis?.weatherImpact?.description || 'No significant impact on active routes.'}
                             color={kpis?.weatherImpact?.risk === 'high' ? 'red' : 'blue'}
                         />
@@ -220,10 +216,10 @@ export default function ManagerDashboard() {
                             color={kpis?.predictedDelays > 0 ? 'amber' : 'emerald'}
                         />
                         <IntelligenceComponent
-                            title="System Efficiency"
+                            title="Simulation"
                             icon={BarChart3}
-                            status="98.2%"
-                            desc="Infrastructure & platform uptime is within SLA."
+                            status={simStatusQuery.data?.running ? 'RUNNING' : 'STOPPED'}
+                            desc="Simulation status reflects generated telemetry; live GPS requires connected vehicles."
                             color="blue"
                         />
 
@@ -247,8 +243,8 @@ export default function ManagerDashboard() {
                                         <Shield className="h-4 w-4 text-blue-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs font-black text-slate-900 dark:text-white">Global Compliance</p>
-                                        <p className="text-[10px] text-slate-500 font-bold">New E-Way Bill regulations active.</p>
+                                        <p className="text-xs font-black text-slate-900 dark:text-white">Document review</p>
+                                        <p className="text-[10px] text-slate-500 font-bold">Review shipment documents before dispatch.</p>
                                     </div>
                                 </div>
                             </div>

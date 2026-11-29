@@ -72,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Verify session on mount
   useEffect(() => {
+    let active = true
     async function init() {
       const savedToken = localStorage.getItem('token')
       if (!savedToken) {
@@ -81,17 +82,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         const res = await api.get('/auth/me')
+        if (!active || localStorage.getItem('token') !== savedToken) return
         const { user: u } = res.data
         setUser(u)
         localStorage.setItem('user', JSON.stringify(u))
       } catch (err) {
         console.error('Session verification failed:', err)
-        logout()
+        if (active && localStorage.getItem('token') === savedToken) logout()
       } finally {
         setIsLoading(false)
       }
     }
     init()
+    return () => { active = false }
   }, [logout])
 
   useEffect(() => {
@@ -119,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Ensure id is present
     if (!u.id && u._id) u.id = u._id
 
+    queryClient.clear()
     localStorage.setItem('token', t)
     localStorage.setItem('user', JSON.stringify(u))
     setToken(t)

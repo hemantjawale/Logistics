@@ -237,7 +237,7 @@ export default function CustomerCreateShipment() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Create Shipment</h1>
-                    <p className="text-slate-500 dark:text-slate-400 mt-1">Book a new consignment with real-time AI categorization.</p>
+                    <p className="text-slate-500 dark:text-slate-400 mt-1">Book a consignment by road or request a rail or sea freight quote.</p>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-slate-500 bg-slate-100 dark:bg-white/5 px-4 py-2 rounded-full">
                     <Truck className="h-4 w-4" />

@@ -9,7 +9,7 @@ import { ShipmentEvent } from '../models/ShipmentEvent.js'
 import { User } from '../models/User.js'
 import { assignShipment as assignShipmentSvc } from '../services/shipmentService.js'
 import { audit } from '../services/auditService.js'
-import { createNotification, createShipmentNotification, sendSMS } from '../services/notificationService.js'
+import { createNotification, createShipmentNotification } from '../services/notificationService.js'
 import { generateShipmentPdf } from '../services/pdfService.js'
 import { estimateEta, haversineKm } from '../utils/geo.js'
 import { ensureIssuedInvoiceForShipment } from '../services/billingService.js'
@@ -18,9 +18,8 @@ import { getDrivingRoute } from '../services/routeService.js'
 import { autoAssignShipment } from '../services/shipmentService.js'
 import { getVehicleHealthStatus, getFleetHealth } from '../services/gpsTrackingService.js'
 import { predictDelayRisk } from '../services/predictiveAnalyticsService.js'
-import { generateOtp } from '../utils/otp.js'
 import * as pricingService from '../services/pricingService.js'
-import { sendInvoiceEmail, sendOtpEmail } from '../services/emailService.js'
+import { sendInvoiceEmail } from '../services/emailService.js'
 
 const pointSchema = z.object({
   name: z.string().min(1),
@@ -342,6 +341,9 @@ export async function createShipment(req, res) {
 
 export async function listShipmentEvents(req, res) {
   const { id } = req.params
+  const shipment = await Shipment.findById(id).lean()
+  if (!shipment) return res.status(404).json({ error: { message: 'Shipment not found' } })
+  assertShipmentAccess(req, shipment)
   const events = await ShipmentEvent.find({ shipmentId: id })
     .sort({ createdAt: -1 })
     .populate('actorId', 'name role')
@@ -619,18 +621,6 @@ export async function deliverShipment(req, res) {
       return res.status(400).json({ error: { message: 'Shipment must be in transit before delivery' } });
     }
 
-    const { otp } = req.body
-
-    // Managers can bypass OTP if needed, or we enforce it strictly. 
-    // For now, enforcing OTP for everyone to ensure process integrity, 
-    // unless it's a "FORCE DELIVER" specific action (not implemented).
-    if (!otp) return res.status(400).json({ error: { message: 'Delivery completion OTP is required' } })
-
-    if (shipment.deliveryCompleteOtp !== otp) {
-      return res.status(400).json({ error: { message: 'Invalid delivery completion OTP' } })
-    }
-
-    shipment.deliveryCompleteOtp = undefined
     shipment.status = 'DELIVERED'
     shipment.lastEventAt = new Date()
 
@@ -651,7 +641,7 @@ export async function deliverShipment(req, res) {
       location: shipment.destination,
       actorId: req.user._id,
       metadata: {
-        otpUsed: otp,
+
         driverId: req.user._id
       }
     });
@@ -1125,7 +1115,8 @@ export async function uploadProofOfLoading(req, res) {
   }
 
   // Update shipment with proof of loading document
-  shipment.proofOfLoading = req.file.path; // Assuming file upload middleware saves path
+  shipment.proofOfLoading = `/uploads/${req.file.filename}`;
+  shipment.proofOfLoadingVerified = false; // Assuming file upload middleware saves path
   shipment.lastEventAt = new Date();
   await shipment.save();
 
@@ -1243,14 +1234,6 @@ export async function startShipment(req, res) {
   }
   */
 
-  const { otp } = req.body
-  if (!otp) return res.status(400).json({ error: { message: 'Delivery start OTP is required' } })
-
-  if (shipment.deliveryStartOtp !== otp) {
-    return res.status(400).json({ error: { message: 'Invalid delivery start OTP' } })
-  }
-
-  // Update shipment status to started
   shipment.status = 'IN_TRANSIT';
   shipment.lastEventAt = new Date();
   await shipment.save();
@@ -1473,86 +1456,6 @@ export async function cancelShipment(req, res) {
   await createShipmentNotification(shipment, 'SHIPMENT_CANCELLED', `Shipment ${shipment.referenceId} has been cancelled.`);
 
   res.json({ shipment, message: 'Shipment cancelled successfully' });
-}
-
-// Function to generate/request OTP for delivery start or completion
-export async function requestShipmentOtp(req, res) {
-  try {
-    const { id } = req.params;
-    const { type } = req.body; // 'START' or 'COMPLETE'
-
-    console.log(`[OTP] Requesting ${type} OTP for shipment ${id}`);
-
-    const shipment = await Shipment.findById(id);
-    if (!shipment) return res.status(404).json({ error: { message: 'Shipment not found' } });
-
-    // Access control: only assigned driver or manager can request OTP
-    if (req.user.role === 'DRIVER') {
-      if (String(shipment.assignedDriverId ?? '') !== String(req.user._id)) {
-        return res.status(403).json({ error: { message: 'Forbidden' } });
-      }
-    } else if (req.user.role !== 'MANAGER') {
-      return res.status(403).json({ error: { message: 'Forbidden' } });
-    }
-
-    const otp = generateOtp(6);
-    const now = new Date();
-
-    if (type === 'START') {
-      shipment.deliveryStartOtp = otp;
-    } else if (type === 'COMPLETE') {
-      shipment.deliveryCompleteOtp = otp;
-    } else {
-      return res.status(400).json({ error: { message: 'Invalid OTP type' } });
-    }
-
-    shipment.otpGeneratedAt = now;
-    await shipment.save();
-
-    // For demo purposes, we log the OTP and create a notification
-    console.log(`[OTP] Generated ${type} OTP for Shipment ${shipment.referenceId}: ${otp}`);
-
-    // Create a notification simulating sending OTP to Consignor (for START) or Consignee (for COMPLETE)
-    const recipientRole = type === 'START' ? 'Consignor' : 'Consignee';
-    const recipientName = type === 'START'
-      ? (shipment.customerId ? 'Customer' : 'Consignor')
-      : (shipment.consignee?.name || 'Receiver');
-
-    // Securely transmit the OTP
-    let transmissionStatus = false;
-    if (type === 'START') {
-      // 1. Send to Consignor (Customer) Email
-      const customer = await User.findById(shipment.customerId);
-      if (customer) {
-        if (customer.email) {
-          await sendOtpEmail(customer.email, otp, 'SHIPMENT_START');
-          transmissionStatus = true;
-        }
-        if (customer.phone) {
-          const body = `Your pickup verification code for Shipment ${shipment.referenceId} is ${otp}. Share this ONLY with the driver at pickup time.`;
-          const ok = await sendSMS(customer.phone, body);
-          if (ok) transmissionStatus = true;
-        }
-      }
-    } else if (type === 'COMPLETE') {
-      // 2. Send to Consignee Phone via Twilio
-      const body = `Your delivery confirmation code for Shipment ${shipment.referenceId} is ${otp}. Please share this with the driver only at the time of delivery.`;
-      const contact = shipment.consignee?.contact;
-      if (contact) {
-        transmissionStatus = await sendSMS(contact, body);
-      }
-    }
-
-    res.json({
-      success: true,
-      message: transmissionStatus
-        ? `OTP securely transmitted to ${recipientRole} (${recipientName}).`
-        : `OTP generated but transmission failed. Failsafe: check notifications.`
-    });
-  } catch (err) {
-    console.error('CRITICAL Error in requestShipmentOtp:', err);
-    res.status(500).json({ error: { message: err.message || 'Internal Server Error' } });
-  }
 }
 
 // Function to automate journey paperwork (Pre, Mid, Post Journey)

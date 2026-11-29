@@ -22,22 +22,6 @@ const wrapTemplate = (content) => `
 </div>
 `;
 
-export const getOtpTemplate = (code, purpose) => {
-    const title = purpose === 'RESET_PASSWORD' ? 'Reset Your Password' : 'Verify Your Email';
-    const instruction = purpose === 'RESET_PASSWORD'
-        ? 'Use the following code to reset your password. It will expire in 5 minutes.'
-        : 'Welcome to JSHS Logistics! Please use the code below to verify your email.';
-
-    return wrapTemplate(`
-    <h2 style="color: #1e293b; margin-top: 0; font-size: 22px;">${title}</h2>
-    <p>${instruction}</p>
-    <div style="background-color: #f1f5f9; padding: 30px; border-radius: 12px; text-align: center; margin: 30px 0;">
-      <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 800; letter-spacing: 10px; color: ${PRIMARY_COLOR};">${code}</span>
-    </div>
-    <p style="font-size: 14px; color: #64748b;">If you didn't request this, you can safely ignore this email.</p>
-  `);
-};
-
 export const getInvoiceTemplate = (customerName, shipmentRef, invoicePassword) => {
     return wrapTemplate(`
     <h2 style="color: #1e293b; margin-top: 0; font-size: 22px;">Delivery Confirmation</h2>

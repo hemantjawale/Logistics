@@ -22,13 +22,6 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  // Determine defaults for demo ease
-  useEffect(() => {
-    if (isManager) setEmail('manager@jshs.app')
-    else if (isDriver) setEmail('driver@jshs.app')
-    else setEmail('customer@jshs.app')
-    setPassword('jshs2024')
-  }, [isManager, isDriver])
 
   // If already logged in and role matches, redirect away from login
   useEffect(() => {
@@ -57,8 +50,6 @@ export default function Login() {
         throw new Error('Access Denied: Please use the Driver or Manager portal.')
       }
 
-      // Small delay to ensure token is properly set in API interceptor
-      await new Promise(resolve => setTimeout(resolve, 100))
 
       const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/app/dashboard'
       nav(from, { replace: true })
@@ -217,7 +208,7 @@ export default function Login() {
 
             <motion.div className="flex items-center justify-between text-xs" variants={itemVariants}>
               <span className="text-slate-500 dark:text-slate-400" />
-              <Link to="/forgot-password" className="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
+              <Link to={`/forgot-password?app=${appType.toLowerCase()}`} className="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
                 Forgot password?
               </Link>
             </motion.div>
@@ -250,7 +241,7 @@ export default function Login() {
               className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400"
             >
               Don't have an account?{' '}
-              <Link className="font-medium text-indigo-600 hover:text-indigo-500 hover:underline dark:text-indigo-400" to="/register">
+              <Link className="font-medium text-indigo-600 hover:text-indigo-500 hover:underline dark:text-indigo-400" to={`/register?app=${appType.toLowerCase()}`}>
                 Create Account
               </Link>
             </motion.div>

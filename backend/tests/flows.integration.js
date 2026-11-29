@@ -1,5 +1,6 @@
 // Opt-in: npm -w backend run test:integration. Uses only a new, disposable database.
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
 import dns from 'node:dns'
 import { randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
@@ -27,6 +28,8 @@ const io = new Server(server)
 registerSocketHandlers(io)
 const clients = []
 const base = `http://127.0.0.1:${server.address().port}/api`
+let internationalServer
+let internationalMongoose
 let checks = 0
 async function request(method, route, token, body, status = 200) {
   const response = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -63,20 +66,25 @@ try {
   const { vehicle } = await request('POST', '/fleet/vehicles', managerToken, { plateNumber: 'FLOW-TEST-01', capacityKg: 500, type: 'VAN' }, 201)
   await request('PATCH', `/fleet/vehicles/${vehicle._id}`, managerToken, { status: 'BROKEN_ENUM' }, 400)
   const booking = { origin: { name: 'Mumbai', lat: 19.07, lng: 72.87 }, destination: { name: 'Chennai', lat: 13.08, lng: 80.27 }, packageDetails: { weight: 10, dimensions: '30x20x10' }, consigneeName: 'Synthetic Recipient', consigneeContact: '+919000000003', paymentOption: 'PAY_LATER' }
-  for (const transportMode of ['RAIL', 'SEA']) for (const businessType of ['B2B', 'B2C', 'C2C']) {
+  for (const transportMode of ['ROAD', 'RAIL', 'SEA']) for (const businessType of ['B2B', 'B2C', 'C2C']) {
     const { shipment } = await request('POST', '/customer/shipments', tokens.customer, { ...booking, transportMode, businessType }, 201)
     assert.equal(shipment.transportMode, transportMode)
     assert.equal(shipment.businessType, businessType)
-    assert.equal(shipment.price, undefined)
+    if (transportMode === 'ROAD') assert.ok(shipment.price > 0); else assert.equal(shipment.price, undefined)
     await request('GET', `/shipments/${shipment._id}`, tokens.other, undefined, 403)
-    await request('POST', `/customer/approvals/${shipment._id}/approve`, managerToken, {})
+    const approved = await request('POST', `/customer/approvals/${shipment._id}/approve`, managerToken, {})
     await request('POST', `/customer/approvals/${shipment._id}/approve`, managerToken, {}, 409)
     await request('POST', `/shipments/${shipment._id}/dispatch`, tokens.customer, {}, 403)
-    await request('POST', `/shipments/${shipment._id}/mark-loaded`, managerToken, {}, 400)
+    await request('POST', `/shipments/${shipment._id}/mark-loaded`, managerToken, {}, approved.shipment.status === 'ASSIGNED' ? 200 : 400)
     await request('POST', `/shipments/${shipment._id}/verify-pod`, managerToken, {}, 400)
   }
   // A deterministic assigned road fixture avoids external routing and payment calls.
-  const road = await Shipment.create({ ...booking, referenceId: 'FLOW-ROAD', createdBy: manager._id, customerId: users.customer.id, status: 'ASSIGNED', approvalStatus: 'APPROVED', assignedDriverId: users.driver.id, assignedVehicleId: vehicle._id, deliveryStartOtp: '123456', deliveryCompleteOtp: '654321', price: 1000 })
+  const road = await Shipment.create({ ...booking, referenceId: 'FLOW-ROAD', createdBy: manager._id, customerId: users.customer.id, status: 'ASSIGNED', approvalStatus: 'APPROVED', assignedDriverId: users.driver.id, assignedVehicleId: vehicle._id, otpGeneratedAt: new Date(), deliveryStartOtp: '123456', deliveryCompleteOtp: '654321', price: 1000 })
+  const detail = await request('GET', `/shipments/${road._id}`, tokens.driver)
+  assert.equal(detail.shipment.deliveryStartOtp, undefined)
+  assert.equal(detail.shipment.deliveryCompleteOtp, undefined)
+  await request('GET', `/shipments/${road._id}/events`, tokens.other, undefined, 403)
+  await request('POST', '/drivers/earnings/withdraw', tokens.driver, { amount: -100, upiId: 'test@bank' }, 400)
   await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, { otp: '654321' }, 400)
   await request('POST', `/shipments/${road._id}/pickup`, tokens.driver, {})
   await request('POST', `/shipments/${road._id}/pickup`, tokens.driver, {}, 400)
@@ -110,9 +118,37 @@ try {
   await request('PATCH', `/notifications/${notifications[0]._id}/read`, tokens.other, {}, 404)
   await request('PATCH', `/notifications/${notifications[0]._id}/read`, tokens.customer, {})
   await request('POST', '/customer/payments/verify', tokens.customer, { razorpayOrderId: 'fake', razorpayPaymentId: 'fake', razorpaySignature: 'fake' }, 400)
+  // Exercise the separate international service against the same disposable database.
+  const internationalRequire = createRequire(new URL('../../international/server/package.json', import.meta.url))
+  internationalMongoose = internationalRequire('mongoose')
+  if (internationalMongoose !== mongoose) await internationalMongoose.connect(env.MONGODB_URI, { dbName, serverSelectionTimeoutMS: 15000 })
+  const { default: internationalApp } = await import('../../international/server/src/app.js')
+  internationalServer = internationalApp.listen(0, '127.0.0.1')
+  await once(internationalServer, 'listening')
+  const internationalBase = 'http://127.0.0.1:' + internationalServer.address().port + '/api'
+  async function internationalRequest(method, route, token, body, status = 200) {
+    const result = await fetch(internationalBase + route, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })
+    const data = await result.json()
+    assert.equal(result.status, status, method + ' international ' + route + ': ' + JSON.stringify(data))
+    checks++
+    return data
+  }
+  const internationalUser = await internationalRequest('POST', '/auth/register', null, { name: 'Quote Tester', email: 'quote@example.invalid', password }, 201)
+  await internationalRequest('POST', '/auth/login', null, { email: 'quote@example.invalid', password })
+  await internationalRequest('GET', '/quotes', null, undefined, 401)
+  for (const type of ['AIR', 'OCEAN', 'ROAD', 'RAIL']) {
+    const quote = await internationalRequest('POST', '/quotes', internationalUser.token, { origin: 'Mumbai', destination: 'Singapore', weight: 100, type, businessType: 'B2B' }, 201)
+    await internationalRequest('PATCH', '/quotes/' + quote._id, internationalUser.token, { status: 'APPROVED' }, 403)
+  }
+  const quoteList = await internationalRequest('GET', '/quotes', internationalUser.token)
+  assert.equal(quoteList.length, 4)
+  const stranger = await internationalRequest('POST', '/auth/register', null, { name: 'Other Tester', email: 'quote-other@example.invalid', password }, 201)
+  assert.equal((await internationalRequest('GET', '/quotes', stranger.token)).length, 0)
   if (process.argv.includes('--ui')) { console.log('UI test server ready on port 4000; press Enter to clean up.'); process.stdin.resume(); await once(process.stdin, 'data'); process.stdin.pause(); }
   console.log(`PASS: ${checks} HTTP checks plus OTP, ownership and persistence assertions. No external messages or payments sent.`)
 } finally {
+  if (internationalServer) await new Promise(resolve => internationalServer.close(resolve))
+  if (internationalMongoose && internationalMongoose !== mongoose) await internationalMongoose.disconnect()
   for (const socket of clients) socket.disconnect()
   await new Promise(resolve => io.close(resolve))
   const uploads = new URL('../uploads/', import.meta.url)

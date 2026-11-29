@@ -223,7 +223,7 @@ export default function DriverEarnings() {
                             <Info className="h-5 w-5 text-indigo-500 shrink-0" />
                             <div className="text-xs text-slate-600 dark:text-slate-400">
                                 <p className="font-bold text-indigo-600 uppercase mb-1">Payment Policy</p>
-                                <p>Withdrawals are processed instantly via Razorpay Payouts. Minimum withdrawal amount is ₹100.</p>
+                                <p>Withdrawal requests are reviewed for settlement. Minimum withdrawal amount is ₹100.</p>
                             </div>
                         </div>
                     </div>

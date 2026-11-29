@@ -1,6 +1,6 @@
 import { Shipment } from '../models/Shipment.js';
 import { DriverWithdrawal } from '../models/DriverWithdrawal.js';
-import { createDriverPayout } from '../services/razorpayService.js';
+import { z } from 'zod';
 import { audit } from '../services/auditService.js';
 import { createNotification } from '../services/notificationService.js';
 
@@ -68,7 +68,8 @@ export async function getDriverEarnings(req, res) {
  * Handle withdrawal request
  */
 export async function requestWithdrawal(req, res) {
-    const { amount, upiId } = req.body;
+    const { amount, upiId } = z.object({ amount: z.number().finite().min(100).multipleOf(0.01), upiId: z.string().trim().regex(/^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/) }).parse(req.body);
+    if (req.user.driverApprovalStatus !== 'APPROVED') return res.status(403).json({ error: 'Driver approval required' });
     const driverId = req.user._id;
 
     // 1. Validate balance (re-calculate on fly)
@@ -99,44 +100,7 @@ export async function requestWithdrawal(req, res) {
         status: 'PENDING'
     });
 
-    // 3. Trigger Razorpay Payout (Demo: mock the start, then update status)
-    // In real life, this might be async or manual for first few times
-    try {
-        // For demo, we'll mark it as PROCESSING immediately
-        withdrawal.status = 'PROCESSING';
-        await withdrawal.save();
-
-        // Trigger Razorpay Payout Service
-        // Note: This requires RazorpayX setup which is sometimes restricted in test accounts
-        // So we'll wrap it in try-catch and mock if it fails
-        // const payout = await createDriverPayout({ amount, upiId, driverId, withdrawalId: withdrawal._id });
-        // withdrawal.razorpayPayoutId = payout.payoutId;
-        // withdrawal.status = 'SUCCESS'; // Auto-success for demo if key is live
-
-        // MOCK SUCCESS FOR DEMO (since we don't want to actually spend money from Razorpay balance)
-        setTimeout(async () => {
-            const w = await DriverWithdrawal.findById(withdrawal._id);
-            if (w) {
-                w.status = 'SUCCESS';
-                w.processedAt = new Date();
-                w.completedAt = new Date();
-                await w.save();
-                await createNotification({
-                    userId: driverId,
-                    message: `Withdrawal of ₹${amount} was successful!`,
-                    type: 'WITHDRAWAL_SUCCESS',
-                    severity: 'SUCCESS'
-                });
-            }
-        }, 5000);
-
-    } catch (err) {
-        console.error('Withdrawal processing error:', err);
-        withdrawal.status = 'FAILED';
-        withdrawal.failureReason = err.message;
-        await withdrawal.save();
-    }
-
+    // Settlement is reviewed manually until a confirmed payout integration is configured.
     await audit({
         actorId: driverId,
         action: 'WITHDRAWAL_REQUESTED',
@@ -145,5 +109,5 @@ export async function requestWithdrawal(req, res) {
         metadata: { amount, upiId }
     });
 
-    res.json({ message: 'Withdrawal request received and is being processed.', withdrawal });
+    res.json({ message: 'Withdrawal request received and is pending settlement review.', withdrawal });
 }

@@ -5,17 +5,16 @@ import { motion } from 'framer-motion'
 import { useAuth, type Role } from '../../auth/AuthContext'
 import { TopNav } from '../../components/TopNav'
 import { getAppType } from '../../utils/subdomainUtils'
-import { api } from '../../lib/api'
 
 export default function Register() {
-  const { user: authenticatedUser } = useAuth()
+  const { user: authenticatedUser, register } = useAuth()
   const nav = useNavigate()
   const appType = getAppType()
 
   // Redirect Manager to login immediately (redundant but safe)
   useEffect(() => {
     if (appType === 'MANAGER') {
-      nav('/login')
+      nav('/login?app=manager')
     }
   }, [appType, nav])
 
@@ -35,10 +34,7 @@ export default function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [otp, setOtp] = useState('')
-  const [isOtpSent, setIsOtpSent] = useState(false)
-  const [isSendingOtp, setIsSendingOtp] = useState(false)
-  const [password, setPassword] = useState('password123')
+  const [password, setPassword] = useState('')
 
   // Auto-select role based on app type. Default to CUSTOMER if unknown.
   // Note: MANAGER case is handled above, so here we only care about DRIVER/CUSTOMER.
@@ -46,27 +42,12 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null)
   const [isRegistering, setIsRegistering] = useState(false)
 
-  async function onSendOtp() {
-    setError(null)
-    setIsSendingOtp(true)
-    try {
-      await api.post('/auth/send-otp', { email: email.trim(), purpose: 'REGISTER' })
-      setIsOtpSent(true)
-    } catch (err) {
-      const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message
-        || (err as Error).message
-      setError(msg ?? 'Failed to send OTP')
-    } finally {
-      setIsSendingOtp(false)
-    }
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     setIsRegistering(true)
     try {
-      await api.post('/auth/register', { name, email, phone, password, role, otp })
+      await register({ name, email, phone, password, role })
       nav('/app/dashboard')
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message
@@ -233,33 +214,6 @@ export default function Register() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 ml-1">
-                  Email Verification Code
-                </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1 group">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 transition-colors group-focus-within:text-cyan-500" />
-                    <motion.input
-                      whileFocus={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.8)" }}
-                      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white/50 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 dark:border-slate-700 dark:bg-slate-800/50 dark:text-white"
-                      placeholder="Check your email"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onSendOtp}
-                    disabled={isSendingOtp || !email}
-                    className="shrink-0 rounded-xl border border-cyan-500 px-3 py-2 text-xs font-semibold text-cyan-600 hover:bg-cyan-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isSendingOtp ? 'Sending...' : isOtpSent ? 'Resend OTP' : 'Send OTP'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300 ml-1">Password</label>
                 <div className="relative group">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 transition-colors group-focus-within:text-cyan-500" />
@@ -303,7 +257,7 @@ export default function Register() {
             className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400"
           >
             Already have an account?{' '}
-            <Link className="font-medium text-cyan-600 hover:text-cyan-500 hover:underline dark:text-cyan-400" to="/login">
+            <Link className="font-medium text-cyan-600 hover:text-cyan-500 hover:underline dark:text-cyan-400" to={`/login?app=${appType.toLowerCase()}`}>
               Sign in
             </Link>
           </motion.div>

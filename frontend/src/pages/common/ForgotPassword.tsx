@@ -1,3 +1,4 @@
+import { getAppType } from '../../utils/subdomainUtils'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Mail, Lock } from 'lucide-react'
@@ -22,7 +23,7 @@ export default function ForgotPassword() {
     setIsLoading(true)
     try {
       await api.post('/auth/forgot-password', { email: email.trim() })
-      setInfo('OTP sent to your registered email address')
+      setInfo('If this email is registered, a reset code has been sent.')
       setStep('RESET')
     } catch (err) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message
@@ -39,7 +40,7 @@ export default function ForgotPassword() {
     setIsLoading(true)
     try {
       await api.post('/auth/reset-password', { email: email.trim(), otp, newPassword })
-      nav('/login')
+      nav(`/login?app=${getAppType().toLowerCase()}`)
     } catch (err) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message
         || (err as Error).message

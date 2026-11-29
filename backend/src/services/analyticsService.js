@@ -153,23 +153,7 @@ async function calculateAverageDriverPerformance() {
 
 // Helper function to calculate weather impact (simulated)
 function calculateWeatherImpact() {
-  // In a real system, this would connect to a weather API
-  // For demo purposes, return a random value
-  const weatherConditions = ['clear', 'rain', 'storm', 'fog'];
-  const randomCondition = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
-
-  switch (randomCondition) {
-    case 'clear':
-      return { risk: 'low', description: 'No weather impact expected' };
-    case 'rain':
-      return { risk: 'medium', description: 'Rain may cause minor delays' };
-    case 'storm':
-      return { risk: 'high', description: 'Storm may cause significant delays' };
-    case 'fog':
-      return { risk: 'medium', description: 'Reduced visibility may impact delivery' };
-    default:
-      return { risk: 'low', description: 'No weather impact expected' };
-  }
+  return { risk: 'unknown', description: 'Live weather data is not connected.' };
 }
 
 // Helper function to calculate delivery accuracy

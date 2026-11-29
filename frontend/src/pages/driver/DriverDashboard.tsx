@@ -1,3 +1,6 @@
+import { api } from '../../lib/api'
+import { formatCurrency } from '../../utils'
+import type { DriverEarnings } from '../../types'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { shipmentApi } from '../../services/apiService'
@@ -20,7 +23,7 @@ export default function DriverDashboard() {
     const { data: assignments, isLoading, isError, refetch } = useQuery<Shipment[]>({
         queryKey: ['driver-assignments', user?.id],
         queryFn: async () => {
-            const res = await shipmentApi.getAll({ status: 'ASSIGNED,PICKED_UP,IN_TRANSIT,OUT_FOR_DELIVERY', limit: 3 })
+            const res = await shipmentApi.getAll({ status: 'ASSIGNED,PICKED_UP,IN_TRANSIT,DELAYED,OUT_FOR_DELIVERY', limit: 3 })
             return res.shipments
         },
         staleTime: 0, // Always fetch fresh data
@@ -29,6 +32,8 @@ export default function DriverDashboard() {
         refetchOnWindowFocus: false, // Don't refetch on window focus
         enabled: !authLoading && !!user, // Only fetch when auth is ready and user exists
     })
+
+    const earnings = useQuery({ queryKey: ['driverEarnings', user?.id], enabled: !authLoading && !!user, queryFn: async () => (await api.get<DriverEarnings>('/drivers/earnings/summary')).data })
 
     if (authLoading) return <DriverDashboardSkeleton />
 
@@ -54,10 +59,10 @@ export default function DriverDashboard() {
                 <div className="relative">
                     <div className="flex items-center gap-2 mb-3">
                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400">Duty Status: Active</span>
+                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400">Approval: {user?.driverApprovalStatus || 'Pending'}</span>
                     </div>
                     <h1 className="text-3xl font-black tracking-tight mb-2">Safe Journey, {user?.name.split(' ')[0]}!</h1>
-                    <p className="text-slate-400 font-medium max-w-md">Your vehicle is healthy and ready for deployment. Manage your assigned payloads below.</p>
+                    <p className="text-slate-400 font-medium max-w-md">Review your assignments and check vehicle readiness before starting a journey.</p>
                 </div>
             </motion.div>
 
@@ -109,7 +114,7 @@ export default function DriverDashboard() {
                                         <div className="mt-6 pt-6 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
                                             <div className="flex items-center gap-2 text-slate-400">
                                                 <Calendar className="h-3 w-3" />
-                                                <span className="text-xs font-bold uppercase tracking-widest">ETA: {new Date(s.eta || s.createdAt).toLocaleDateString()}</span>
+                                                <span className="text-xs font-bold uppercase tracking-widest">ETA: {s.eta ? new Date(s.eta).toLocaleDateString() : 'Pending'}</span>
                                             </div>
                                             <span className="text-blue-600 font-black text-xs uppercase flex items-center gap-1 group-hover:gap-2 transition-all">
                                                 Execute Dispatch
@@ -128,8 +133,8 @@ export default function DriverDashboard() {
                     <div className="grid grid-cols-1 gap-4">
                         <div className="p-6 bg-emerald-600 rounded-[2rem] text-white shadow-lg shadow-emerald-500/20">
                             <Zap className="h-6 w-6 mb-2 opacity-80" />
-                            <p className="text-[10px] font-black uppercase tracking-widest opacity-80">Pending Payouts</p>
-                            <h3 className="text-3xl font-black tracking-tighter">₹ 12,450</h3>
+                            <p className="text-[10px] font-black uppercase tracking-widest opacity-80">Available earnings</p>
+                            <h3 className="text-3xl font-black tracking-tighter">{earnings.isError ? 'Unavailable' : earnings.isPending ? 'Loading…' : formatCurrency(earnings.data.summary.availableBalance)}</h3>
                             <Link to="/app/earnings" className="mt-4 text-[10px] font-black uppercase tracking-widest bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg inline-block transition-colors">
                                 View Ledger
                             </Link>
@@ -137,13 +142,10 @@ export default function DriverDashboard() {
 
                         <div className="glass-card p-6 border-none shadow-sm">
                             <div className="flex items-center justify-between mb-4">
-                                <h3 className="font-black text-slate-900 dark:text-white uppercase tracking-tighter text-sm">Performance</h3>
-                                <span className="text-emerald-500 font-black">98.2%</span>
+                                <h3 className="font-black text-slate-900 dark:text-white uppercase tracking-tighter text-sm">Account status</h3>
+                                <span className="text-emerald-500 font-black">{user?.driverApprovalStatus || 'PENDING'}</span>
                             </div>
-                            <div className="h-2 w-full bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
-                                <div className="h-full bg-emerald-500 w-[98.2%]" />
-                            </div>
-                            <p className="text-[10px] text-slate-500 mt-3 font-bold uppercase tracking-widest text-center">Platinum Driver Status</p>
+                            <p className="text-[10px] text-slate-500 mt-3 font-bold uppercase tracking-widest text-center">Contact your manager for approval and assignment support.</p>
                         </div>
                     </div>
                 </div>

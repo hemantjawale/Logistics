@@ -563,6 +563,11 @@ export async function assignShipment({ shipmentId, vehicleId, driverId, actorId 
     throw err
   }
 
+  if (!['CREATED', 'ASSIGNED'].includes(shipment.status) || ['PENDING_APPROVAL', 'REJECTED'].includes(shipment.approvalStatus)) throw Object.assign(new Error('Shipment is not ready for assignment'), { statusCode: 400 });
+  if (vehicle.status === 'MAINTENANCE' || (shipment.packageDetails?.weight || 0) > vehicle.capacityKg) throw Object.assign(new Error('Vehicle is unavailable or has insufficient capacity'), { statusCode: 400 });
+  const busy = await Shipment.exists({ _id: { $ne: shipment._id }, status: { $in: ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED', 'OUT_FOR_DELIVERY'] }, $or: [{ assignedDriverId: driver._id }, { assignedVehicleId: vehicle._id }] });
+  if (busy) throw Object.assign(new Error('Driver or vehicle is already assigned to an active shipment'), { statusCode: 409 });
+
   shipment.assignedVehicleId = vehicle._id
   shipment.assignedDriverId = driver._id
   shipment.status = 'ASSIGNED'

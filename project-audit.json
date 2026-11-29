@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "scope": "Source, configuration, dependency and static-analysis review across both frontends and backends; targeted manual review of tracking, booking, payments, authorization and navigation. Generated uploads and binary assets were inventoried, not content-reviewed.",
   "sourceFilesScanned": 215,
   "inventory": [
@@ -887,27 +887,44 @@
     "Fixed international quote submission, authenticated ownership and manager-only updates",
     "Connected international dashboard to real quote requests",
     "Fixed international Tailwind compilation and configurable API URL",
-    "Repaired dependency lockfiles and made lint failures visible"
+    "Repaired dependency lockfiles and made lint failures visible",
+    "Cleared frontend lint debt with typed API contracts and immutable onboarding state updates",
+    "Fixed registration session persistence and authenticated-role dashboard/shipment routing",
+    "Fixed fleet map input shape and shipment room subscriptions",
+    "Protected shipment OTPs from API exposure and added ten-minute expiry and secure generation",
+    "Protected shipment event history and invoice payment ownership/order verification; reject unsigned webhooks",
+    "Fixed delivery maintenance notification severity and dispatch document enums",
+    "Replaced fabricated fleet/driver dashboard metrics with recorded data and working report-period filter",
+    "Removed fake withdrawal success; requests remain pending settlement review",
+    "Fixed international environment path and startup waiting for database connection"
   ],
   "verification": {
-    "regressionTests": 10,
-    "backendImport": "passed without payment credentials",
-    "httpSmoke": "health 200; three protected routes 401 without authentication",
-    "mainFrontendBuild": "passed; final bundle check pending at report creation",
-    "internationalFrontendBuild": "passed with compiled Tailwind CSS",
-    "browser": "landing and service cards verified at default width and 390px width",
-    "remainingLint": {
-      "react-hooks/exhaustive-deps": 3,
-      "@typescript-eslint/no-explicit-any": 181,
-      "react-hooks/set-state-in-effect": 3,
-      "@typescript-eslint/no-unused-vars": 1
-    }
+    "regressionTests": 11,
+    "integrationHttpChecks": 131,
+    "integrationCommand": "npm -w backend run test:integration",
+    "database": "Configured MongoDB authenticated successfully; tests used disposable ngtest databases, removed afterward.",
+    "smtp": "Authentication verified with nodemailer.verify; no email sent.",
+    "mainFrontendLint": "passed, zero errors and warnings",
+    "internationalFrontendLint": "passed, zero errors and warnings",
+    "mainFrontendBuild": "passed; bundle-size advisory remains",
+    "internationalFrontendBuild": "passed; globe lazily loaded; bundle-size advisory remains",
+    "browser": "Verified customer login/dashboard/rail+C2C booking controls, manager login/dashboard after refresh/shipments/fleet report period filter, driver login/dashboard. Discovered and fixed portal-role routing and fabricated dashboard values.",
+    "coverage": [
+      "registration, login, session verification and OTP consumption/expiration",
+      "ROAD/RAIL/SEA x B2B/B2C/C2C booking persistence and approvals",
+      "pickup, start, delivery, repeated-transition rejection and invoice/document generation",
+      "customer ownership, event-history authorization, private OTP fields and socket-room isolation",
+      "fleet validation, driver approval, analytics, notifications and payment rejection paths",
+      "international registration/login and air/ocean/road/rail quote creation and isolation"
+    ]
   },
   "limitations": [
-    "No configured MongoDB, live GPS feed, carrier provider or payment credentials: full authenticated operational workflows and real payment settlement were not exercised.",
-    "Rail and sea are quote-request workflows; carrier schedules, pricing, customs and vessel/train telemetry are not integrated.",
-    "Existing lint debt remains; this audit does not establish that every possible bug is fixed.",
-    "Existing placeholder controls and demo behavior require further product decisions and integration testing."
+    "Passing these checks does not prove every possible bug is absent. Load testing, adversarial concurrency testing, and a full browser matrix remain unperformed.",
+    "Live Razorpay checkout, bank settlement, refunds, SMS delivery and GPS hardware were not exercised. Existing checkout still uses the explicit INR 1 demo fee; withdrawal settlement requires review/integration.",
+    "Payment webhooks require PAYMENT_WEBHOOK_SECRET and a signed payload matching the implemented invoice schema; provider-native webhook adaptation is not verified.",
+    "Rail and sea are carrier quote-request workflows; schedules, confirmed carrier rates, train/vessel telemetry and customs integrations are not implemented.",
+    "Builds still report large bundles, particularly the international globe.",
+    "Some legacy screens and backend analytics retain demo assumptions; the platform is not certified production-ready."
   ],
   "research": [
     "https://react-leaflet.js.org/docs/api-map/",
