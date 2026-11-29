@@ -22,13 +22,6 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  // Determine defaults for demo ease
-  useEffect(() => {
-    if (isManager) setEmail('manager@jshs.app')
-    else if (isDriver) setEmail('driver@jshs.app')
-    else setEmail('customer@jshs.app')
-    setPassword('jshs2024')
-  }, [isManager, isDriver])
 
   // If already logged in and role matches, redirect away from login
   useEffect(() => {
