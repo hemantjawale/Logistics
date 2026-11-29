@@ -69,9 +69,14 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
   const destination: [number, number] = [shipment.destination.lat, shipment.destination.lng];
 
   const historyCoords: [number, number][] = locations.map(l => [l.lat, l.lng]);
+  const isActiveDelivery = ['ASSIGNED', 'PICKED_UP', 'DISPATCHED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(shipment.status);
   const currentCoords: [number, number] | null = liveLocation
     ? [liveLocation.lat, liveLocation.lng]
-    : shipment.currentLocation ? [shipment.currentLocation.lat, shipment.currentLocation.lng] : (locations.length > 0 ? [locations[locations.length - 1].lat, locations[locations.length - 1].lng] : null);
+    : shipment.currentLocation
+      ? [shipment.currentLocation.lat, shipment.currentLocation.lng]
+      : locations.length > 0
+        ? [locations[locations.length - 1].lat, locations[locations.length - 1].lng]
+        : (isActiveDelivery ? origin : null);
 
   const tileUrls = {
     light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -216,7 +221,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
 
         {shipment.routeGeoJson ? (
           <>
-            <GeoJSON key={`route-${shipment._id}`} data={shipment.routeGeoJson} style={{ color: '#3b82f6', weight: 6, opacity: 0.4, lineCap: 'round' }} />
+            <GeoJSON key={`route-${shipment._id}-${shipment.routeGeoJson?.coordinates?.length || 0}`} data={shipment.routeGeoJson} style={{ color: '#3b82f6', weight: 6, opacity: 0.55, lineCap: 'round' }} />
             <Polyline positions={[origin, destination]} color="#64748b" weight={2} opacity={0.2} dashArray="5, 10" />
           </>
         ) : (

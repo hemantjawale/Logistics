@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 interface LiveShipmentTrackerProps {
     shipment: Shipment;
     locations: LocationPing[];
-    liveLocation?: { lat: number; lng: number } | null;
+    liveLocation?: { lat: number; lng: number; progressPercentage?: number } | null;
     events: ShipmentEvent[];
     onClose?: () => void;
     isDialog?: boolean;
@@ -82,14 +82,14 @@ export default function LiveShipmentTracker({ shipment, locations, liveLocation,
                                 }`}>
                                 {getTimelineTitle()}
                             </h3>
-                            <div className="text-[10px] font-bold text-slate-400">{shipment.progressPercentage || 0}% Complete</div>
+                            <div className="text-[10px] font-bold text-slate-400">{liveLocation?.progressPercentage ?? shipment.progressPercentage ?? 0}% Complete</div>
                         </div>
 
                         {/* Visual Progress Bar */}
                         <div className="relative h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                             <motion.div
                                 initial={{ width: 0 }}
-                                animate={{ width: `${shipment.progressPercentage || 0}%` }}
+                                animate={{ width: `${liveLocation?.progressPercentage ?? shipment.progressPercentage ?? 0}%` }}
                                 transition={{ duration: 1, ease: "easeOut" }}
                                 className={`h-full rounded-full ${role === 'DRIVER' ? 'bg-gradient-to-r from-emerald-500 to-emerald-600' :
                                     role === 'CUSTOMER' ? 'bg-gradient-to-r from-blue-500 to-blue-600' :

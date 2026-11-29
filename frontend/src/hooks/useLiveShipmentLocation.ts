@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 
-type Location = { shipmentId: string; lat: number; lng: number; ts?: string }
+type Location = { shipmentId: string; lat: number; lng: number; progressPercentage?: number; ts?: string }
 
 export function useLiveShipmentLocation(shipmentId: string | null | undefined) {
   const { socket } = useAuth()
@@ -10,9 +10,9 @@ export function useLiveShipmentLocation(shipmentId: string | null | undefined) {
     if (!socket || !shipmentId) return
     const join = () => socket.emit('join:shipment', { shipmentId })
     const receive = (message: Location) => {
-      if (message?.shipmentId !== shipmentId || !Number.isFinite(message.lat) || !Number.isFinite(message.lng)) return
+      if (String(message?.shipmentId) !== String(shipmentId) || !Number.isFinite(message.lat) || !Number.isFinite(message.lng)) return
       setLocation(previous => {
-        if (previous?.shipmentId === shipmentId && previous.ts && message.ts && Date.parse(message.ts) < Date.parse(previous.ts)) return previous
+        if (String(previous?.shipmentId) === String(shipmentId) && previous?.ts && message.ts && Date.parse(message.ts) < Date.parse(previous.ts)) return previous
         return message
       })
     }

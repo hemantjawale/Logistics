@@ -49,7 +49,7 @@ export function registerSocketHandlers(io) {
         const userId = socket.data.userId
         const isDirectAllowed =
           socket.data.role === 'ADMIN' ||
-          (socket.data.role === 'MANAGER' && !shipment.organizationId) ||
+          socket.data.role === 'MANAGER' ||
           String(shipment.customerId) === userId ||
           String(shipment.assignedDriverId) === userId ||
           String(shipment.createdBy) === userId

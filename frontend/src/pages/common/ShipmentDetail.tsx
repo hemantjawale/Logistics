@@ -378,7 +378,7 @@ export default function ShipmentDetail() {
               <select
                 value={assignDriverId ?? referenceId(shipment.assignedDriverId)}
                 onChange={(e) => setAssignDriverId(e.target.value)}
-                className="input-glass w-full"
+                className="input-glass w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
               >
                 <option value="">Select driver…</option>
                 {(driversQ.data || []).map((d) => (
@@ -391,7 +391,7 @@ export default function ShipmentDetail() {
               <select
                 value={assignVehicleId ?? referenceId(shipment.assignedVehicleId)}
                 onChange={(e) => setAssignVehicleId(e.target.value)}
-                className="input-glass w-full"
+                className="input-glass w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
               >
                 <option value="">Select vehicle…</option>
                 {(vehiclesQ.data || []).map((v) => (
@@ -555,7 +555,7 @@ export default function ShipmentDetail() {
           {/* Manager Specific Actions */}
           {isManagerPortal && (
             <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10">
-              {['IN_TRANSIT', 'DISPATCHED', 'OUT_FOR_DELIVERY'].includes(shipment.status) && (
+              {['PICKED_UP', 'IN_TRANSIT', 'DISPATCHED', 'OUT_FOR_DELIVERY'].includes(shipment.status) && (
                 <button
                   onClick={toggleSimulation}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-black text-[10px] uppercase tracking-widest border ${simStatusQuery.data?.running

@@ -23,7 +23,7 @@ export function startSimulation() {
         tickRunning = true;
         try {
             const shipments = await Shipment.find({
-                status: { $in: ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'PICKED_UP'] },
+                status: { $in: ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DISPATCHED'] },
                 transportMode: { $nin: ['RAIL', 'SEA'] }
             });
 
@@ -54,7 +54,10 @@ export function startSimulation() {
 
                 const routePoints = s.routeGeoJson.coordinates; // [[lng, lat]]
                 if ((s.currentRouteIndex || 0) >= routePoints.length - 1) continue;
-                const next = advanceRoute(routePoints, s.currentRouteIndex || 0, 60 * 2 / 3600);
+                const totalKm = Math.max(1, s.routeDistanceKm || s.distanceKm || 50);
+                // Advance ~1.6% of total route per 1.5s tick so movement is clearly visible on any map scale
+                const stepKm = Math.max(0.25, totalKm / 60);
+                const next = advanceRoute(routePoints, s.currentRouteIndex || 0, stepKm);
                 const newLat = next.lat;
                 const newLng = next.lng;
 
@@ -66,9 +69,10 @@ export function startSimulation() {
                 };
                 s.currentRouteIndex = next.index;
 
-                // Progress
+                // Progress & remaining distance
                 const progress = next.progress;
                 s.progressPercentage = progress;
+                s.distanceRemainingKm = Math.max(0, Number((totalKm * (1 - progress / 100)).toFixed(2)));
 
                 await s.save();
 
@@ -141,15 +145,16 @@ export function startSimulation() {
                 // Emit Shipment Events
                 if (io) {
                     io.to(`shipment:${s._id}`).emit('shipment:locationUpdate', {
-                        shipmentId: s._id,
+                        shipmentId: String(s._id),
                         lat: newLat,
                         lng: newLng,
+                        progressPercentage: progress,
                         ts: new Date().toISOString()
                     });
 
                     if (s.assignedVehicleId) {
                         io.emit('fleet:locationUpdate', {
-                            vehicleId: s.assignedVehicleId,
+                            vehicleId: String(s.assignedVehicleId),
                             lat: newLat,
                             lng: newLng,
                             ts: new Date().toISOString()
@@ -162,7 +167,7 @@ export function startSimulation() {
         } finally {
             tickRunning = false;
         }
-    }, 2000);
+    }, 1500);
 
     return { message: 'Simulation started', running: true };
 }
