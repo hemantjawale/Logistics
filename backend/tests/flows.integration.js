@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import dns from 'node:dns'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, randomBytes, createHash } from 'node:crypto'
 import mongoose from 'mongoose'
 import { once } from 'node:events'
 import { readdir, unlink } from 'node:fs/promises'
 import { Server } from 'socket.io'
 import { io as connectSocket } from 'socket.io-client'
 
-for (const key of ['SMTP_USER', 'SMTP_PASS', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'GEMINI_API_KEY']) process.env[key] = ''
+for (const key of ['SMTP_USER', 'SMTP_PASS', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'GEMINI_API_KEY']) process.env[key] = ''
 const { env } = await import('../src/config/env.js')
 dns.setServers(['8.8.8.8', '1.1.1.1'])
 const dbName = `ngtest_${randomUUID().replaceAll('-', '').slice(0, 24)}`
@@ -17,10 +17,8 @@ await mongoose.connect(env.MONGODB_URI, { dbName, serverSelectionTimeoutMS: 2000
 const { default: app } = await import('../src/app.js')
 const { User } = await import('../src/models/User.js')
 const { Shipment } = await import('../src/models/Shipment.js')
-const { OtpCode } = await import('../src/models/OtpCode.js')
 const { hashPassword } = await import('../src/utils/password.js')
 const { signToken } = await import('../src/utils/jwt.js')
-const { verifyOtp } = await import('../src/services/otpService.js')
 const server = app.listen(process.argv.includes('--ui') ? 4000 : 0, '127.0.0.1')
 await once(server, 'listening')
 const { registerSocketHandlers } = await import('../src/sockets/index.js')
@@ -47,16 +45,22 @@ try {
   const users = {}
   for (const [name, role] of [['customer', 'CUSTOMER'], ['other', 'CUSTOMER'], ['driver', 'DRIVER']]) {
     const email = `${name}@example.invalid`
-    await OtpCode.create({ email, purpose: 'REGISTER', codeHash: await hashPassword('123456') })
-    const registered = await request('POST', '/auth/register', null, { name, email, phone: '9000000002', password, role, otp: '123456' })
+    const registered = await request('POST', '/auth/register', null, { name, email, phone: '9000000002', password, role })
     users[name] = registered.user
     tokens[name] = registered.token
     await request('POST', '/auth/login', null, { email, password })
     await request('GET', '/auth/me', tokens[name])
-    assert.equal(await verifyOtp({ email, purpose: 'REGISTER', code: '123456' }), false)
   }
-  await OtpCode.create({ email: 'expired@example.invalid', purpose: 'REGISTER', codeHash: await hashPassword('123456'), createdAt: new Date(Date.now() - 600000) })
-  assert.equal(await verifyOtp({ email: 'expired@example.invalid', purpose: 'REGISTER', code: '123456' }), false)
+  const { PasswordResetToken } = await import('../src/models/PasswordResetToken.js')
+  const resetToken = randomBytes(32).toString('hex')
+  await PasswordResetToken.create({ userId: users.other.id, tokenHash: createHash('sha256').update(resetToken).digest('hex'), expiresAt: new Date(Date.now() + 60000) })
+  await request('POST', '/auth/reset-password', null, { token: resetToken, newPassword: password + 'new' })
+  await request('POST', '/auth/reset-password', null, { token: resetToken, newPassword: password }, 400)
+  await request('POST', '/auth/login', null, { email: 'other@example.invalid', password: password + 'new' })
+  await request('POST', '/auth/reset-password', null, { email: 'other@example.invalid', newPassword: password }, 400)
+  const expiredToken = randomBytes(32).toString('hex')
+  await PasswordResetToken.create({ userId: users.other.id, tokenHash: createHash('sha256').update(expiredToken).digest('hex'), expiresAt: new Date(Date.now() - 60000) })
+  await request('POST', '/auth/reset-password', null, { token: expiredToken, newPassword: password }, 400)
   await request('GET', '/shipments', null, undefined, 401)
   await request('GET', '/auth/users', tokens.customer, undefined, 403)
   await request('GET', '/auth/users', managerToken)
@@ -79,17 +83,15 @@ try {
     await request('POST', `/shipments/${shipment._id}/verify-pod`, managerToken, {}, 400)
   }
   // A deterministic assigned road fixture avoids external routing and payment calls.
-  const road = await Shipment.create({ ...booking, referenceId: 'FLOW-ROAD', createdBy: manager._id, customerId: users.customer.id, status: 'ASSIGNED', approvalStatus: 'APPROVED', assignedDriverId: users.driver.id, assignedVehicleId: vehicle._id, otpGeneratedAt: new Date(), deliveryStartOtp: '123456', deliveryCompleteOtp: '654321', price: 1000 })
-  const detail = await request('GET', `/shipments/${road._id}`, tokens.driver)
-  assert.equal(detail.shipment.deliveryStartOtp, undefined)
-  assert.equal(detail.shipment.deliveryCompleteOtp, undefined)
+  const road = await Shipment.create({ ...booking, referenceId: 'FLOW-ROAD', createdBy: manager._id, customerId: users.customer.id, status: 'ASSIGNED', approvalStatus: 'APPROVED', assignedDriverId: users.driver.id, assignedVehicleId: vehicle._id, price: 1000 })
+  await request('GET', `/shipments/${road._id}`, tokens.driver)
   await request('GET', `/shipments/${road._id}/events`, tokens.other, undefined, 403)
   await request('POST', '/drivers/earnings/withdraw', tokens.driver, { amount: -100, upiId: 'test@bank' }, 400)
-  await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, { otp: '654321' }, 400)
+  await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, {}, 400)
   await request('POST', `/shipments/${road._id}/pickup`, tokens.driver, {})
   await request('POST', `/shipments/${road._id}/pickup`, tokens.driver, {}, 400)
-  await request('POST', `/shipments/${road._id}/start`, tokens.driver, { otp: '000000' }, 400)
-  await request('POST', `/shipments/${road._id}/start`, managerToken, { otp: '123456' })
+  await request('POST', `/shipments/${road._id}/start`, tokens.other, {}, 403)
+  await request('POST', `/shipments/${road._id}/start`, managerToken, {})
   await request('GET', `/shipments/${road._id}/locations`, tokens.customer)
   await request('GET', `/shipments/${road._id}/events`, tokens.customer)
   for (const name of ['customer', 'other']) {
@@ -102,8 +104,8 @@ try {
   const received = once(clients[0], 'shipment:locationUpdate', { signal: AbortSignal.timeout(5000) });
   io.to('shipment:' + road._id).emit('shipment:locationUpdate', { shipmentId: String(road._id), lat: 19.08, lng: 72.88 });
   assert.equal((await received)[0].lat, 19.08);
-  await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, { otp: '654321' });
-  await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, { otp: '654321' }, 400);
+  await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, {});
+  await request('POST', `/shipments/${road._id}/deliver`, tokens.driver, {}, 400);
   await request('POST', `/shipments/${road._id}/pickup`, tokens.driver, {}, 400);
   const invoiceList = await request('GET', `/payments/invoices?shipmentId=${road._id}`, tokens.customer);
   assert.equal(invoiceList.invoices.length, 1);
@@ -145,7 +147,7 @@ try {
   const stranger = await internationalRequest('POST', '/auth/register', null, { name: 'Other Tester', email: 'quote-other@example.invalid', password }, 201)
   assert.equal((await internationalRequest('GET', '/quotes', stranger.token)).length, 0)
   if (process.argv.includes('--ui')) { console.log('UI test server ready on port 4000; press Enter to clean up.'); process.stdin.resume(); await once(process.stdin, 'data'); process.stdin.pause(); }
-  console.log(`PASS: ${checks} HTTP checks plus OTP, ownership and persistence assertions. No external messages or payments sent.`)
+  console.log(`PASS: ${checks} HTTP checks plus ownership and persistence assertions. No external messages or payments sent.`)
 } finally {
   if (internationalServer) await new Promise(resolve => internationalServer.close(resolve))
   if (internationalMongoose && internationalMongoose !== mongoose) await internationalMongoose.disconnect()

@@ -21,6 +21,7 @@ const loginSchema = z.object({
 
 const forgotPasswordSchema = z.object({
   email: z.string().email(),
+  app: z.enum(['customer', 'driver', 'manager']).default('customer'),
 })
 
 const resetPasswordSchema = z.object({
@@ -67,7 +68,7 @@ export async function login(req, res) {
 }
 
 export async function forgotPassword(req, res) {
-  const { email } = forgotPasswordSchema.parse(req.body)
+  const { email, app } = forgotPasswordSchema.parse(req.body)
 
   // Look up user by email; if not found, return success (do not leak)
   const { User } = await import('../models/User.js')
@@ -80,6 +81,7 @@ export async function forgotPassword(req, res) {
     await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt: new Date(Date.now() + 30 * 60 * 1000) })
     const link = new URL('/forgot-password', env.CORS_ORIGIN)
     link.searchParams.set('token', token)
+    link.searchParams.set('app', app)
     await sendEmail({ to: user.email, subject: 'Reset your JSHS password', text: `Use this link within 30 minutes to reset your password: ${link.href}. If you did not request this, ignore this email.` })
   }
 

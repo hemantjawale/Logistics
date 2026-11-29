@@ -84,11 +84,3 @@ test('road assignment rejects rail bookings before any mutation or vehicle looku
 })
 
 
-import { validShipmentOtp, generateOtp } from '../src/utils/otp.js'
-test('shipment codes expire, cannot use missing timestamps, and require exact six digits', () => {
-  const now = Date.now()
-  assert.equal(validShipmentOtp('123456', '123456', new Date(now - 1000), now), true)
-  for (const timestamp of [undefined, 'invalid', new Date(now - 600000), new Date(now + 1000)]) assert.equal(validShipmentOtp('123456', '123456', timestamp, now), false)
-  assert.equal(validShipmentOtp('123456', '000000', new Date(now), now), false)
-  assert.match(generateOtp(), /^\d{6}$/)
-})
