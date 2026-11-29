@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
@@ -70,7 +71,7 @@ export default function Driver() {
   useEffect(() => {
     if (!socket) return
 
-    const handler = (msg: any) => {
+    const handler = (msg: { type?: string }) => {
       if (msg?.type === 'ASSIGNMENT') shipmentsQ.refetch()
       if (msg?.type === 'PAYOUT') payoutsQ.refetch()
     }
@@ -337,7 +338,7 @@ export default function Driver() {
   )
 }
 
-function StatBox({ label, value, icon: Icon, color }: { label: string, value: string, icon: any, color: 'amber' | 'emerald' }) {
+function StatBox({ label, value, icon: Icon, color }: { label: string, value: string, icon: LucideIcon, color: 'amber' | 'emerald' }) {
   const colors = {
     amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
     emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'

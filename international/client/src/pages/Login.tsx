@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
@@ -19,8 +20,8 @@ const Login = () => {
             localStorage.setItem('international_user', JSON.stringify(data.user));
             toast.success(`Welcome back, ${data.user.name.split(' ')[0]}!`);
             navigate('/dashboard');
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Login failed');
+        } catch (err: unknown) {
+            toast.error((isAxiosError<{error: string}>(err) ? err.response?.data?.error : undefined) || 'Login failed');
         } finally {
             setLoading(false);
         }

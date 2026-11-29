@@ -1,9 +1,9 @@
 import { api } from '../lib/api';
-import type { Shipment, LocationPing, Invoice, ShipmentEvent } from '../types';
+import type { Shipment, LocationPing, Invoice, ShipmentEvent, User, Vehicle, VehicleHealthStatus } from '../types';
 
 // Shipment API service with better typing
 export const shipmentApi = {
-  getAll: async (params?: Record<string, any>): Promise<{ shipments: Shipment[]; total: number; pages: number; currentPage: number }> => {
+  getAll: async (params?: Record<string, string | number | undefined>): Promise<{ shipments: Shipment[]; total: number; pages: number; currentPage: number }> => {
     const response = await api.get('/shipments', { params });
     return response.data;
   },
@@ -15,7 +15,7 @@ export const shipmentApi = {
 
   getLocations: async (id: string): Promise<{ pings: LocationPing[] }> => {
     const response = await api.get(`/shipments/${id}/locations`);
-    return response.data;
+    return { pings: response.data.locations };
   },
 
   getEvents: async (id: string): Promise<{ events: ShipmentEvent[] }> => {
@@ -82,12 +82,12 @@ export const shipmentApi = {
 
 // Document API service
 export const documentApi = {
-  getByShipmentId: async (shipmentId: string): Promise<{ documents: any[] }> => {
+  getByShipmentId: async (shipmentId: string): Promise<{ documents: ShipmentDocument[] }> => {
     const response = await api.get(`/docs/shipments/${shipmentId}`);
     return response.data;
   },
 
-  upload: async (shipmentId: string, file: File, type: string): Promise<any> => {
+  upload: async (shipmentId: string, file: File, type: string): Promise<{ document: ShipmentDocument }> => {
     const formData = new FormData();
     formData.append('type', type);
     formData.append('file', file);
@@ -108,7 +108,7 @@ export const documentApi = {
 
 // Analytics API service
 export const analyticsApi = {
-  getOverview: async (): Promise<{ kpis: any }> => {
+  getOverview: async (): Promise<{ kpis: OverviewKpis }> => {
     const response = await api.get('/analytics/overview');
     return response.data;
   }
@@ -116,12 +116,12 @@ export const analyticsApi = {
 
 // Fleet API service
 export const fleetApi = {
-  getDrivers: async (): Promise<{ drivers: any[] }> => {
+  getDrivers: async (): Promise<{ drivers: User[] }> => {
     const response = await api.get('/fleet/drivers');
     return response.data;
   },
 
-  getVehicles: async (): Promise<{ vehicles: any[] }> => {
+  getVehicles: async (): Promise<{ vehicles: Vehicle[] }> => {
     const response = await api.get('/fleet/vehicles');
     return response.data;
   }
@@ -129,7 +129,7 @@ export const fleetApi = {
 
 // Vehicle health API service
 export const vehicleHealthApi = {
-  getByVehicleId: async (vehicleId: string): Promise<any> => {
+  getByVehicleId: async (vehicleId: string): Promise<VehicleHealthStatus> => {
     const response = await api.get(`/shipments/vehicles/${vehicleId}/health`);
     return response.data;
   }
@@ -138,23 +138,26 @@ export const vehicleHealthApi = {
 // Invoice API service
 export const invoiceApi = {
   getByShipmentId: async (shipmentId: string): Promise<{ invoices: Invoice[] }> => {
-    const response = await api.get(`/invoices/shipments/${shipmentId}`);
+    const response = await api.get(`/payments/invoices`, { params: { shipmentId } });
     return response.data;
   }
 };
 
 // Simulation API service
 export const simulationApi = {
-  start: async (): Promise<any> => {
+  start: async (): Promise<{ running: boolean; message?: string }> => {
     const response = await api.post('/simulation/start');
     return response.data;
   },
-  stop: async (): Promise<any> => {
+  stop: async (): Promise<{ running: boolean; message?: string }> => {
     const response = await api.post('/simulation/stop');
     return response.data;
   },
-  getStatus: async (): Promise<any> => {
+  getStatus: async (): Promise<{ running: boolean; message?: string }> => {
     const response = await api.get('/simulation/status');
     return response.data;
   }
 };
+export type ShipmentDocument = { _id: string; shipmentId: string; type: string; filePath: string; fileName: string; verified: boolean; createdAt: string }
+
+export type OverviewKpis = { shipmentsTotal: number; shipmentsInTransit: number; shipmentsDelivered: number; shipmentsLast7d: number; vehiclesTotal: number; invoicesPaid: number; revenuePaid: number; revenuePending: number; driverPayoutsPending: number; maintenanceDueSoon: number; predictedDelays: number; onTimeRate: number; driverPerformanceScore: number; weatherImpact: { risk: string; description: string }; deliveryAccuracy: number; avgDeliveryTime: string }

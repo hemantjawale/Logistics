@@ -1,52 +1,12 @@
-// Error handling utilities
-
-export interface ApiError {
-  message: string;
-  status?: number;
-  code?: string;
-}
-
+import axios from 'axios'
+export interface ApiError { message: string; status?: number; code?: string }
 export function handleApiError(error: unknown): ApiError {
-  if (error instanceof Error) {
-    // Handle Axios errors
-    if ('response' in error) {
-      const axiosError = error as { response?: { data?: any; status?: number } };
-      const message = axiosError.response?.data?.error?.message 
-        || (typeof axiosError.response?.data?.error === 'string' ? axiosError.response.data.error : undefined)
-        || axiosError.response?.data?.message 
-        || `API Error: ${axiosError.response?.status || 'Unknown'}`;
-      
-      return {
-        message,
-        status: axiosError.response?.status,
-        code: axiosError.response?.data?.error?.code
-      };
-    }
-    
-    // Standard error
-    return {
-      message: error.message,
-      code: 'STANDARD_ERROR'
-    };
+  if (axios.isAxiosError<{ error?: string | { message?: string; code?: string }; message?: string }>(error)) {
+    const data = error.response?.data
+    return { message: (typeof data?.error === 'string' ? data.error : data?.error?.message) || data?.message || error.message, status: error.response?.status, code: typeof data?.error === 'object' ? data.error.code : error.code }
   }
-  
-  // Unknown error type
-  return {
-    message: 'An unknown error occurred',
-    code: 'UNKNOWN_ERROR'
-  };
+  return { message: error instanceof Error ? error.message : 'An unexpected error occurred' }
 }
-
-// Type guard to check if a value is an error object
-export function isErrorLike(error: unknown): error is Error {
-  return typeof error === 'object' && 
-         error !== null && 
-         'message' in error;
-}
-
-// Type guard to check if a value is an API response error
-export function isApiError(error: unknown): error is ApiError {
-  return typeof error === 'object' && 
-         error !== null && 
-         'message' in error;
-}
+export const getErrorMessage = (error: unknown) => handleApiError(error).message
+export function isErrorLike(error: unknown): error is Error { return error instanceof Error }
+export function isApiError(error: unknown): error is ApiError { return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' }

@@ -7,7 +7,8 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "build": "echo 'no-build (runtime JS)'",
-    "db:seed": "node src/seed/seed.js"
+    "db:seed": "node src/seed/seed.js",
+    "test:integration": "node tests/flows.integration.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

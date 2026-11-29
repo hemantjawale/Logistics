@@ -30,7 +30,7 @@ export default function Analytics() {
     queryKey: ['predictiveInsights'],
     queryFn: async () => {
       const res = await api.get('/analytics/predictive-insights')
-      return res.data as { insights: any }
+      return res.data as { insights: { demandForecast: { day: string; shipments: number }[]; fuelSavings?: { optimizationScore: number; monthlyProjected: number; suggestion: string }; highRiskDelays: number; mediumRiskDelays: number; lowRiskDelays: number } }
     },
   })
 
@@ -38,7 +38,7 @@ export default function Analytics() {
   if (q.isError || q2.isError) return (
     <div className="p-8 text-center bg-red-50 border border-red-200 rounded-3xl">
       <h2 className="text-xl font-bold text-red-900">Analytics Synchronisation Error</h2>
-      <p className="text-red-700 mt-2">{(q.error as any)?.message || (q2.error as any)?.message || 'Failed to fetch analytics data'}</p>
+      <p className="text-red-700 mt-2">{q.error?.message || q2.error?.message || 'Failed to fetch analytics data'}</p>
       <button onClick={() => { q.refetch(); q2.refetch(); }} className="btn-primary mt-6">Retry Sync</button>
     </div>
   )

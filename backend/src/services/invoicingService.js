@@ -19,7 +19,7 @@ export async function automateInvoicing(shipment, actor) {
         if (invoice) {
             invoice.amount = amount
             invoice.customerId = shipment.customerId
-            if (shipment.status === 'DELIVERED') {
+            if (shipment.status === 'DELIVERED' && invoice.status === 'DRAFT') {
                 invoice.status = 'ISSUED'
             }
             await invoice.save()

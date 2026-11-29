@@ -81,7 +81,7 @@ export default function CustomerDashboard() {
                                 <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">No active shipments</p>
                             </div>
                         ) : (
-                            shipments?.map((s: any) => (
+                            shipments?.map((s: Shipment) => (
                                 <Link key={s._id} to={`/app/shipment/${s._id}`} className="block group">
                                     <div className="glass-card p-5 hover:bg-white dark:hover:bg-white/5 transition-all border-none shadow-sm group-hover:shadow-md">
                                         <div className="flex items-center justify-between mb-4">

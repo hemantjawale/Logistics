@@ -1,3 +1,6 @@
+import type { LocationPrediction } from '../LocationSearch'
+import type { User, Vehicle } from '../../types'
+import { getErrorMessage } from '../../utils/errorHandler'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, MapPin, Loader2, Activity, AlertCircle, Crosshair } from 'lucide-react'
@@ -45,15 +48,15 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
     const [consigneeContact, setConsigneeContact] = useState('')
 
     const [step, setStep] = useState<1 | 2>(1)
-    const [estimateData, setEstimateData] = useState<any>(null)
+    const [estimateData, setEstimateData] = useState<{ estimated_cost: number; estimated_eta?: string; message?: string; serviceable: boolean; isRemote?: boolean } | null>(null)
     const [isEstimating, setIsEstimating] = useState(false)
     const [isCreating, setIsCreating] = useState(false)
 
     const [pickerOpen, setPickerOpen] = useState(false)
     const [pickerTarget, setPickerTarget] = useState<'origin' | 'destination'>('origin')
 
-    const [originSuggestions, setOriginSuggestions] = useState<any[]>([])
-    const [destSuggestions, setDestSuggestions] = useState<any[]>([])
+    const [originSuggestions, setOriginSuggestions] = useState<LocationPrediction[]>([])
+    const [destSuggestions, setDestSuggestions] = useState<LocationPrediction[]>([])
     const [isOriginLoading, setIsOriginLoading] = useState(false)
     const [isDestLoading, setIsDestLoading] = useState(false)
     const [showOriginSuggestions, setShowOriginSuggestions] = useState(false)
@@ -125,7 +128,7 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
         fetchSuggestions()
     }, [debouncedDest, destinationPos])
 
-    async function handleSelectSuggestion(target: 'origin' | 'destination', prediction: any) {
+    async function handleSelectSuggestion(target: 'origin' | 'destination', prediction: LocationPrediction) {
         try {
             const res = await api.get('/locations/details', { params: { placeId: prediction.place_id } })
             const { location, name, address } = res.data
@@ -188,7 +191,7 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
         queryKey: ['drivers'],
         queryFn: async () => {
             const res = await api.get('/fleet/drivers')
-            return res.data.drivers as any[]
+            return res.data.drivers as User[]
         },
         enabled: user?.role === 'MANAGER',
     })
@@ -197,7 +200,7 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
         queryKey: ['vehicles'],
         queryFn: async () => {
             const res = await api.get('/fleet/vehicles')
-            return res.data.vehicles as any[]
+            return res.data.vehicles as Vehicle[]
         },
         enabled: user?.role === 'MANAGER',
     })
@@ -206,7 +209,7 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
         queryKey: ['customers'],
         queryFn: async () => {
             const res = await api.get('/auth/users', { params: { role: 'CUSTOMER' } })
-            return res.data.users as any[]
+            return res.data.users as User[]
         },
         enabled: user?.role === 'MANAGER',
     })
@@ -236,8 +239,8 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
             } else {
                 alert(res.data.message || 'Location not serviceable')
             }
-        } catch (err: any) {
-            alert(err.response?.data?.error?.message || 'Estimation failed')
+        } catch (err: unknown) {
+            alert(getErrorMessage(err))
         } finally {
             setIsEstimating(false)
         }
@@ -249,7 +252,7 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
 
         setIsCreating(true)
         try {
-            const payload: any = {
+            const payload = {
                 origin: { name: originName.trim(), lat: originPos.lat, lng: originPos.lng },
                 destination: { name: destinationName.trim(), lat: destinationPos.lat, lng: destinationPos.lng },
                 shipmentType,
@@ -429,7 +432,7 @@ export default function CreateShipmentModal({ onClose, onSuccess }: CreateShipme
 
                             <div className="space-y-1.5">
                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-1">Category</label>
-                                <select value={shipmentType} onChange={(e) => setShipmentType(e.target.value as any)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none transition-all">
+                                <select value={shipmentType} onChange={(e) => setShipmentType(e.target.value as typeof shipmentType)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none transition-all">
                                     {SHIPMENT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                                 </select>
                             </div>

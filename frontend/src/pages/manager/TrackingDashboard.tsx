@@ -3,19 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import EnhancedTrackingMap from '../../components/EnhancedTrackingMap';
 import LiveShipmentTracker from '../../components/LiveShipmentTracker';
 import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
+import '../../lib/leafletFix';
 
 import { api } from '../../lib/api';
 import { useAuth } from '../../auth/AuthContext';
 import type { Shipment, Vehicle, LocationPing } from '../../types';
 
-// Fix for default Leaflet marker icons
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
+
 
 // Type definitions
 type DriverPerformance = {
@@ -89,12 +83,17 @@ export default function TrackingDashboard() {
       }
     };
 
+    const join = () => { if (selectedShipment) socket.emit('join:shipment', { shipmentId: selectedShipment }); };
+    join();
+    socket.on('connect', join);
     socket.on('shipment:locationUpdate', handleLocationUpdate);
 
     return () => {
+      socket.off('connect', join);
+      if (selectedShipment) socket.emit('leave:shipment', { shipmentId: selectedShipment });
       socket.off('shipment:locationUpdate', handleLocationUpdate);
     };
-  }, [socket]);
+  }, [socket, selectedShipment]);
 
   // Get selected shipment details
   const selectedShipmentData = shipmentsQuery.data?.find(s => s._id === selectedShipment) || null;
@@ -149,11 +148,11 @@ export default function TrackingDashboard() {
         <div className="lg:col-span-2">
           <div className="glass-card h-[600px]">
             <div className="mb-2 text-sm font-medium">Live Shipment Tracking</div>
-            <EnhancedTrackingMap
-              shipment={selectedShipmentData || { origin: { lat: 20.5937, lng: 78.9629, name: 'India Center' }, destination: { lat: 20.5937, lng: 78.9629, name: 'India Center' }, routeGeoJson: null } as any}
+            {selectedShipmentData && <EnhancedTrackingMap
+              shipment={selectedShipmentData}
               locations={locationHistoryQuery.data || []}
               liveLocation={selectedShipmentData ? liveUpdates[selectedShipmentData._id] : undefined}
-            />
+            />}
           </div>
         </div>
 

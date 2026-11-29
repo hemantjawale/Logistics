@@ -60,12 +60,13 @@ shipmentRouter.use(requireAuth)
 shipmentRouter.get('/', asyncHandler(listShipments))
 shipmentRouter.post('/estimate', asyncHandler(estimateShipment))
 shipmentRouter.post('/', requireRole(['MANAGER', 'CUSTOMER']), asyncHandler(createShipment))
+shipmentRouter.get('/driver-compliance', requireRole('DRIVER'), asyncHandler(checkDriverCompliance))
 shipmentRouter.get('/:id', asyncHandler(getShipment))
 shipmentRouter.patch('/:id', requireRole(['MANAGER', 'CUSTOMER']), asyncHandler(updateShipment))
 shipmentRouter.delete('/:id', requireRole('MANAGER'), asyncHandler(deleteShipment))
 
 shipmentRouter.post('/:id/assign', requireRole('MANAGER'), asyncHandler(assignShipment))
-shipmentRouter.post('/:id/dispatch', asyncHandler(dispatchShipment))
+shipmentRouter.post('/:id/dispatch', requireRole(['DRIVER', 'MANAGER']), asyncHandler(dispatchShipment))
 shipmentRouter.post('/:id/pickup', asyncHandler(pickupShipment))
 shipmentRouter.post('/:id/deliver', requireRole(['DRIVER', 'MANAGER']), asyncHandler(deliverShipment))
 
@@ -85,7 +86,7 @@ shipmentRouter.post('/:id/verify-pod', requireRole('MANAGER'), asyncHandler(veri
 // Driver compliance and shipment start routes
 shipmentRouter.post('/:id/start', requireRole(['DRIVER', 'MANAGER']), asyncHandler(startShipment))
 shipmentRouter.post('/:id/request-otp', asyncHandler(requestShipmentOtp))
-shipmentRouter.get('/driver-compliance', requireRole('DRIVER'), asyncHandler(checkDriverCompliance))
+
 
 shipmentRouter.get('/:id/locations', asyncHandler(listShipmentLocations))
 shipmentRouter.get('/:id/events', asyncHandler(listShipmentEvents))

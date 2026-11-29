@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Truck, UserPlus, ArrowRight, ShieldCheck, Zap } from 'lucide-react'
@@ -73,8 +74,8 @@ export default function OnboardingHub() {
     )
 }
 
-function OnboardingCard({ to, title, desc, icon: Icon, color, stats }: any) {
-    const colors: any = {
+function OnboardingCard({ to, title, desc, icon: Icon, color, stats }: { to: string; title: string; desc: string; icon: LucideIcon; color: string; stats: string }) {
+    const colors: Record<string, string> = {
         blue: 'from-blue-600 to-indigo-700 shadow-blue-500/20',
         emerald: 'from-emerald-600 to-teal-700 shadow-emerald-500/20',
     }

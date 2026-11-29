@@ -12,7 +12,7 @@ type Notification = {
     type: string
     severity: 'INFO' | 'WARNING' | 'ERROR' | 'SUCCESS'
     message: string
-    metadata?: any
+    metadata?: { vehicleId?: string; id?: string; shipmentId?: string }
     readAt?: string
     createdAt: string
 }
@@ -46,18 +46,11 @@ export default function NotificationDropdown() {
         }
     }
 
-    const fetchNotifications = async () => {
-        try {
-            const res = await api.get('/notifications')
-            setNotifications(res.data.notifications)
-        } catch (err) {
-            console.error('Failed to fetch notifications:', err)
-        }
-    }
-
     useEffect(() => {
         if (!user) return
-        fetchNotifications()
+        let active = true
+        api.get('/notifications').then(res => { if (active) setNotifications(res.data.notifications) }).catch(() => {})
+        return () => { active = false }
     }, [user])
 
     useEffect(() => {
@@ -69,7 +62,7 @@ export default function NotificationDropdown() {
                 return
             }
 
-            setNotifications((prev) => [newNotif, ...prev])
+            setNotifications((prev) => [newNotif, ...prev.filter(n => n._id !== newNotif._id)])
 
             const toastOptions = {
                 duration: 5000,
@@ -99,7 +92,7 @@ export default function NotificationDropdown() {
         return () => {
             socket.off('notification:new', onNotification)
         }
-    }, [socket, user?.id])
+    }, [socket, user])
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

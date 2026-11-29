@@ -1,3 +1,4 @@
+import type { LucideProps } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
     FileText,
@@ -79,7 +80,7 @@ const ALL_CATEGORIES = [
     { id: 'vehicle', label: 'Fleet Compliance', icon: RefreshCw, roles: ['MANAGER', 'DRIVER'], color: 'purple' },
 ]
 
-function Security(props: any) { return <Shield {...props} /> } // Helper for custom icon name
+function Security(props: LucideProps) { return <Shield {...props} /> } // Helper for custom icon name
 
 export default function Documents() {
     const { user } = useAuth()

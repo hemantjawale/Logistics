@@ -1,3 +1,4 @@
+import type { Point } from '../types'
 import { useState, useEffect, useRef } from 'react'
 import { MapPin, Loader2, X, Crosshair } from 'lucide-react'
 import { api } from '../lib/api'
@@ -5,15 +6,15 @@ import { useDebounce } from '../hooks/useDebounce'
 import { AnimatePresence, motion } from 'framer-motion'
 
 interface LocationSearchProps {
-    value: any
-    onChange: (loc: any) => void
+    value: Point | null
+    onChange: (loc: Point | null) => void
     placeholder?: string
     className?: string
 }
 
 export default function LocationSearch({ value, onChange, placeholder, className }: LocationSearchProps) {
     const [query, setQuery] = useState(value?.name || '')
-    const [suggestions, setSuggestions] = useState<any[]>([])
+    const [suggestions, setSuggestions] = useState<LocationPrediction[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [showSuggestions, setShowSuggestions] = useState(false)
     const debouncedQuery = useDebounce(query, 400)
@@ -56,7 +57,7 @@ export default function LocationSearch({ value, onChange, placeholder, className
         return () => { active = false }
     }, [debouncedQuery, value])
 
-    const handleSelect = async (suggestion: any) => {
+    const handleSelect = async (suggestion: LocationPrediction) => {
         try {
             const res = await api.get('/locations/details', { params: { placeId: suggestion.place_id } })
             const { location, name, address } = res.data
@@ -164,3 +165,5 @@ export default function LocationSearch({ value, onChange, placeholder, className
         </div>
     )
 }
+
+export type LocationPrediction = { place_id: string; description?: string; structured_formatting: { main_text: string; secondary_text: string } }

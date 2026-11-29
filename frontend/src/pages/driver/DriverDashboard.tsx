@@ -72,7 +72,7 @@ export default function DriverDashboard() {
                                 <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">Awaiting new assignments…</p>
                             </div>
                         ) : (
-                            assignments?.map((s: any) => (
+                            assignments?.map((s: Shipment) => (
                                 <Link key={s._id} to={`/app/shipment/${s._id}`} className="block group">
                                     <div className="glass-card p-6 hover:bg-white dark:hover:bg-white/10 transition-all border-none shadow-sm group-hover:shadow-md">
                                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -109,7 +109,7 @@ export default function DriverDashboard() {
                                         <div className="mt-6 pt-6 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
                                             <div className="flex items-center gap-2 text-slate-400">
                                                 <Calendar className="h-3 w-3" />
-                                                <span className="text-xs font-bold uppercase tracking-widest">ETA: {new Date(s.eta).toLocaleDateString()}</span>
+                                                <span className="text-xs font-bold uppercase tracking-widest">ETA: {new Date(s.eta || s.createdAt).toLocaleDateString()}</span>
                                             </div>
                                             <span className="text-blue-600 font-black text-xs uppercase flex items-center gap-1 group-hover:gap-2 transition-all">
                                                 Execute Dispatch

@@ -1,3 +1,5 @@
+import type { LocationPing } from '../../types'
+import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -49,7 +51,7 @@ export default function Fleet() {
       const res = await api.get('/shipments/fleet/positions')
       return res.data.vehicles as {
         vehicle: Vehicle;
-        position: any;
+        position: LocationPing;
         lastUpdate: string;
         status: string;
       }[]
@@ -407,7 +409,7 @@ export default function Fleet() {
   )
 }
 
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
+function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: LucideIcon; color: string }) {
   return (
     <div className="glass-card">
       <div className="flex items-start justify-between">
@@ -423,7 +425,7 @@ function StatCard({ label, value, icon: Icon, color }: { label: string; value: n
   )
 }
 
-function StatPerformanceCard({ icon: Icon, label, value, trend, color, description }: any) {
+function StatPerformanceCard({ icon: Icon, label, value, trend, color, description }: { icon: LucideIcon; label: string; value: string; trend?: string; color: string; description: string }) {
   return (
     <div className={`glass-card p-4 border-l-4 border-l-${color}-500`}>
       <div className="flex items-center justify-between mb-4">

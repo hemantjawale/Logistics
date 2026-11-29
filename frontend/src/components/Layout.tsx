@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -242,7 +243,7 @@ function SidebarLink({
 }: {
   to: string;
   label: string;
-  icon: any;
+  icon: LucideIcon;
   isCollapsed: boolean
 }) {
   const loc = useLocation()

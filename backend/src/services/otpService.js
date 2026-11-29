@@ -1,12 +1,14 @@
+import { randomInt } from 'node:crypto'
 import { OtpCode } from '../models/OtpCode.js'
 import { hashPassword, verifyPassword } from '../utils/password.js'
 import { sendOtpEmail } from './emailService.js'
 
 function generateOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000))
+  return String(randomInt(100000, 1000000))
 }
 
 export async function sendOtp({ email, purpose }) {
+  email = email.trim().toLowerCase()
   const code = generateOtp()
   const codeHash = await hashPassword(code)
 
@@ -18,7 +20,8 @@ export async function sendOtp({ email, purpose }) {
 }
 
 export async function verifyOtp({ email, purpose, code }) {
-  const record = await OtpCode.findOne({ email, purpose }).sort({ createdAt: -1 })
+  email = email.trim().toLowerCase()
+  const record = await OtpCode.findOne({ email, purpose, createdAt: { $gt: new Date(Date.now() - 300000) } }).sort({ createdAt: -1 })
   if (!record) return false
   const ok = await verifyPassword(code, record.codeHash)
   if (!ok) return false

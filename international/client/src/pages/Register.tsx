@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
@@ -19,8 +20,8 @@ const Register = () => {
             localStorage.setItem('international_user', JSON.stringify(data.user));
             toast.success('Account created successfully!');
             navigate('/dashboard');
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Registration failed');
+        } catch (err: unknown) {
+            toast.error((isAxiosError<{error: string}>(err) ? err.response?.data?.error : undefined) || 'Registration failed');
         } finally {
             setLoading(false);
         }

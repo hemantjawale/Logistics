@@ -10,7 +10,7 @@ export function errorHandler(err, req, res, next) {
     })
   }
 
-  const status = err.statusCode ?? 500
+  const status = err.statusCode ?? (err.name === 'CastError' || err.name === 'ValidationError' ? 400 : err.code === 11000 ? 409 : 500)
   const message = err.message ?? 'Internal Server Error'
 
   if (status >= 500) {

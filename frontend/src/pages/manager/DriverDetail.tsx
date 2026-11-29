@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../lib/api';
@@ -263,7 +264,7 @@ export default function DriverDetail() {
   );
 }
 
-function StatCard({ label, value, icon: Icon, color }: { label: string, value: string | number, icon: any, color: string }) {
+function StatCard({ label, value, icon: Icon, color }: { label: string, value: string | number, icon: LucideIcon, color: string }) {
   const colors: Record<string, string> = {
     blue: 'text-blue-500 bg-blue-500/10',
     green: 'text-green-500 bg-green-500/10',
@@ -284,7 +285,7 @@ function StatCard({ label, value, icon: Icon, color }: { label: string, value: s
   );
 }
 
-function InfoRow({ icon: Icon, label, value }: { icon: any, label: string, value: string }) {
+function InfoRow({ icon: Icon, label, value }: { icon: LucideIcon, label: string, value: string }) {
   return (
     <div className="flex items-center gap-4">
       <div className="h-10 w-10 flex-shrink-0 rounded-xl bg-slate-50 dark:bg-white/5 flex items-center justify-center">

@@ -1,3 +1,6 @@
+import type { LucideIcon } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
+import { getErrorMessage } from '../../../utils/errorHandler'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
@@ -18,7 +21,7 @@ export default function VehicleOnboarding() {
     const navigate = useNavigate()
     const [loading, setLoading] = useState(false)
     const [generating, setGenerating] = useState(false)
-    const [formData, setFormData] = useState<any>({
+    const [formData, setFormData] = useState({
         plateNumber: '',
         vin: '',
         make: '',
@@ -56,29 +59,27 @@ export default function VehicleOnboarding() {
         }
     }
 
-    const handleSubmit = async (e: any) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setLoading(true)
         try {
             await api.post('/fleet/vehicles', formData)
             toast.success('Vehicle successfully onboarded!')
             navigate('/app/onboarding')
-        } catch (err: any) {
-            toast.error(err.response?.data?.error?.message || 'Onboarding failed')
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err))
         } finally {
             setLoading(false)
         }
     }
 
-    const handleChange = (path: string, value: any) => {
-        const keys = path.split('.')
-        const newFormData = { ...formData }
-        let current = newFormData
-        for (let i = 0; i < keys.length - 1; i++) {
-            current = current[keys[i]]
-        }
-        current[keys[keys.length - 1]] = value
-        setFormData(newFormData)
+    const handleChange = (path: string, value: string | number | boolean) => {
+        const [key, child] = path.split('.')
+        setFormData(previous => {
+            if (!child) return { ...previous, [key]: value }
+            const group = previous[key as keyof typeof previous]
+            return { ...previous, [key]: { ...(typeof group === 'object' && group !== null ? group : {}), [child]: value } }
+        })
     }
 
     return (
@@ -120,21 +121,21 @@ export default function VehicleOnboarding() {
                             <InputField
                                 label="Number Plate"
                                 value={formData.plateNumber}
-                                onChange={(v: any) => handleChange('plateNumber', v)}
+                                onChange={(v: string | number) => handleChange('plateNumber', v)}
                                 placeholder="HR-26-AB-1234"
                                 required
                             />
                             <InputField
                                 label="VIN Number"
                                 value={formData.vin}
-                                onChange={(v: any) => handleChange('vin', v)}
+                                onChange={(v: string | number) => handleChange('vin', v)}
                                 placeholder="Global Unique ID"
                             />
                             <div className="space-y-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Vehicle Category</label>
                                 <select
                                     value={formData.type}
-                                    onChange={(e: any) => handleChange('type', e.target.value)}
+                                    onChange={(e) => handleChange('type', e.target.value)}
                                     className="input-glass"
                                 >
                                     <option value="TRUCK_LG">Heavy Truck (LG)</option>
@@ -148,17 +149,17 @@ export default function VehicleOnboarding() {
 
                     <Section title="Technical Specifications" icon={Settings}>
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                            <InputField label="Make" value={formData.make} onChange={(v: any) => handleChange('make', v)} placeholder="e.g. Tata" />
-                            <InputField label="Model" value={formData.model} onChange={(v: any) => handleChange('model', v)} placeholder="e.g. Ultra" />
-                            <InputField label="Year" type="number" value={formData.year} onChange={(v: any) => handleChange('year', v)} />
-                            <InputField label="Color" value={formData.color} onChange={(v: any) => handleChange('color', v)} />
+                            <InputField label="Make" value={formData.make} onChange={(v: string | number) => handleChange('make', v)} placeholder="e.g. Tata" />
+                            <InputField label="Model" value={formData.model} onChange={(v: string | number) => handleChange('model', v)} placeholder="e.g. Ultra" />
+                            <InputField label="Year" type="number" value={formData.year} onChange={(v: string | number) => handleChange('year', v)} />
+                            <InputField label="Color" value={formData.color} onChange={(v: string | number) => handleChange('color', v)} />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
                             <div className="space-y-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Fuel Type</label>
                                 <select
                                     value={formData.fuelType}
-                                    onChange={(e: any) => handleChange('fuelType', e.target.value)}
+                                    onChange={(e) => handleChange('fuelType', e.target.value)}
                                     className="input-glass"
                                 >
                                     <option value="DIESEL">Diesel</option>
@@ -167,17 +168,17 @@ export default function VehicleOnboarding() {
                                     <option value="CNG">CNG</option>
                                 </select>
                             </div>
-                            <InputField label="Tank Capacity (L)" type="number" value={formData.fuelCapacityLiters} onChange={(v: any) => handleChange('fuelCapacityLiters', v)} />
-                            <InputField label="Engine CC" type="number" value={formData.engineCapacityCc} onChange={(v: any) => handleChange('engineCapacityCc', v)} />
-                            <InputField label="Load Payload (KG)" type="number" value={formData.capacityKg} onChange={(v: any) => handleChange('capacityKg', v)} />
+                            <InputField label="Tank Capacity (L)" type="number" value={formData.fuelCapacityLiters} onChange={(v: string | number) => handleChange('fuelCapacityLiters', v)} />
+                            <InputField label="Engine CC" type="number" value={formData.engineCapacityCc} onChange={(v: string | number) => handleChange('engineCapacityCc', v)} />
+                            <InputField label="Load Payload (KG)" type="number" value={formData.capacityKg} onChange={(v: string | number) => handleChange('capacityKg', v)} />
                         </div>
                     </Section>
 
                     <Section title="IoT & Telemetry" icon={Zap}>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputField label="IoT Device ID" value={formData.gpsDeviceId} onChange={(v: any) => handleChange('gpsDeviceId', v)} placeholder="IMEI or Hardware ID" />
-                            <InputField label="SIM Number" value={formData.simNumber} onChange={(v: any) => handleChange('simNumber', v)} placeholder="+91..." />
-                            <InputField label="Initial Odometer" type="number" value={formData.odometerKm} onChange={(v: any) => handleChange('odometerKm', v)} />
+                            <InputField label="IoT Device ID" value={formData.gpsDeviceId} onChange={(v: string | number) => handleChange('gpsDeviceId', v)} placeholder="IMEI or Hardware ID" />
+                            <InputField label="SIM Number" value={formData.simNumber} onChange={(v: string | number) => handleChange('simNumber', v)} placeholder="+91..." />
+                            <InputField label="Initial Odometer" type="number" value={formData.odometerKm} onChange={(v: string | number) => handleChange('odometerKm', v)} />
                         </div>
                     </Section>
 
@@ -188,7 +189,7 @@ export default function VehicleOnboarding() {
                                     <input
                                         type="checkbox"
                                         checked={formData.isRefrigerated}
-                                        onChange={(e: any) => handleChange('isRefrigerated', e.target.checked)}
+                                        onChange={(e) => handleChange('isRefrigerated', e.target.checked)}
                                         className="sr-only"
                                     />
                                     <div className={`w-12 h-6 rounded-full transition-colors ${formData.isRefrigerated ? 'bg-blue-600' : 'bg-slate-300 dark:bg-white/10'}`} />
@@ -205,8 +206,8 @@ export default function VehicleOnboarding() {
                                         exit={{ opacity: 0, x: -20 }}
                                         className="flex-1 grid grid-cols-2 gap-6"
                                     >
-                                        <InputField label="Min Temp (°C)" type="number" value={formData.operationalTempRange.min} onChange={(v: any) => handleChange('operationalTempRange.min', v)} />
-                                        <InputField label="Max Temp (°C)" type="number" value={formData.operationalTempRange.max} onChange={(v: any) => handleChange('operationalTempRange.max', v)} />
+                                        <InputField label="Min Temp (°C)" type="number" value={formData.operationalTempRange.min} onChange={(v: string | number) => handleChange('operationalTempRange.min', v)} />
+                                        <InputField label="Max Temp (°C)" type="number" value={formData.operationalTempRange.max} onChange={(v: string | number) => handleChange('operationalTempRange.max', v)} />
                                     </motion.div>
                                 )}
                             </AnimatePresence>
@@ -215,9 +216,9 @@ export default function VehicleOnboarding() {
 
                     <Section title="Regulatory & Insurance" icon={Shield}>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputField label="Policy Number" value={formData.insuranceDetails.policyNumber} onChange={(v: any) => handleChange('insuranceDetails.policyNumber', v)} />
-                            <InputField label="Insurance Provider" value={formData.insuranceDetails.provider} onChange={(v: any) => handleChange('insuranceDetails.provider', v)} />
-                            <InputField label="Expiry Date" type="date" value={formData.insuranceDetails.expiryDate ? new Date(formData.insuranceDetails.expiryDate).toISOString().split('T')[0] : ''} onChange={(v: any) => handleChange('insuranceDetails.expiryDate', v)} />
+                            <InputField label="Policy Number" value={formData.insuranceDetails.policyNumber} onChange={(v: string | number) => handleChange('insuranceDetails.policyNumber', v)} />
+                            <InputField label="Insurance Provider" value={formData.insuranceDetails.provider} onChange={(v: string | number) => handleChange('insuranceDetails.provider', v)} />
+                            <InputField label="Expiry Date" type="date" value={formData.insuranceDetails.expiryDate ? new Date(formData.insuranceDetails.expiryDate).toISOString().split('T')[0] : ''} onChange={(v: string | number) => handleChange('insuranceDetails.expiryDate', v)} />
                         </div>
                     </Section>
 
@@ -248,7 +249,7 @@ export default function VehicleOnboarding() {
     )
 }
 
-function Section({ title, icon: Icon, children }: any) {
+function Section({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
     return (
         <div className="space-y-6">
             <div className="flex items-center gap-3 pb-2 border-b-2 border-slate-50 dark:border-white/5">
@@ -262,7 +263,7 @@ function Section({ title, icon: Icon, children }: any) {
     )
 }
 
-function InputField({ label, type = 'text', value, onChange, placeholder, required }: { label: string, type?: string, value: any, onChange: (v: any) => void, placeholder?: string, required?: boolean }) {
+function InputField({ label, type = 'text', value, onChange, placeholder, required }: { label: string, type?: string, value: string | number, onChange: (v: string | number) => void, placeholder?: string, required?: boolean }) {
     return (
         <div className="space-y-2">
             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">{label} {required && '*'}</label>

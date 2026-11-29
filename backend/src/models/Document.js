@@ -27,7 +27,9 @@ export const DOC_TYPES = [
   'GST_INVOICE',
   'DISPATCH_MANIFEST',
   'VEHICLE_INSPECTION',
-  'E_WAY_BILL'
+  'E_WAY_BILL',
+  'BOOKING_CONFIRMATION',
+  'CONSIGNMENT_NOTE'
 ]
 
 const documentSchema = new mongoose.Schema(

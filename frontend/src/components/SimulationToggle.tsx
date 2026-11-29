@@ -15,7 +15,7 @@ export function SimulationToggle() {
         queryFn: () => simulationApi.getStatus(),
         enabled: user?.role === 'MANAGER',
         refetchInterval: (query) => {
-            return (query.state.data as any)?.running ? 10000 : false;
+            return query.state.data?.running ? 10000 : false;
         },
         refetchOnWindowFocus: true
     });

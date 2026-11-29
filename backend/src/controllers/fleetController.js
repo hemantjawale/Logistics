@@ -11,6 +11,8 @@ import {
 const createVehicleSchema = z.object({
   plateNumber: z.string().min(3),
   model: z.string().optional(),
+  fuelCapacityLiters: z.number().nonnegative().optional(),
+  currentFuelLiters: z.number().nonnegative().optional(),
   status: z.enum(['AVAILABLE', 'IN_USE', 'MAINTENANCE']).optional(),
   odometerKm: z.number().optional(),
   nextServiceAtKm: z.number().optional(),
@@ -51,10 +53,12 @@ export async function getDummyDriverData(req, res) {
 
 export async function listVehicles(req, res) {
   const { page = 1, limit = 10 } = req.query
-  const skip = (Number(page) - 1) * Number(limit)
+  const pageNumber = Math.max(1, Math.floor(Number(page)) || 1)
+  const pageSize = Math.min(500, Math.max(1, Math.floor(Number(limit)) || 10))
+  const skip = (pageNumber - 1) * pageSize
 
   const [rows, total, statsData] = await Promise.all([
-    Vehicle.find({}).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
+    Vehicle.find({}).sort({ createdAt: -1 }).skip(skip).limit(pageSize).lean(),
     Vehicle.countDocuments({}),
     Vehicle.aggregate([
       {
@@ -74,14 +78,14 @@ export async function listVehicles(req, res) {
   res.json({
     vehicles: rows,
     total,
-    pages: Math.ceil(total / Number(limit)),
-    currentPage: Number(page),
+    pages: Math.ceil(total / pageSize),
+    currentPage: pageNumber,
     stats
   })
 }
 
 export async function createVehicle(req, res) {
-  const data = req.body
+  const data = createVehicleSchema.parse(req.body)
   const vehicle = await createVehicleSvc(data)
   res.status(201).json({ vehicle })
 }

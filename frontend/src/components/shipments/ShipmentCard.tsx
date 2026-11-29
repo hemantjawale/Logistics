@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Truck, Activity, AlertCircle, CheckCircle2, User as UserIcon, MapPin, Navigation, Clock } from 'lucide-react';
@@ -24,7 +25,7 @@ const statusColors: Record<string, string> = {
     CANCELLED: 'from-red-500/10 to-red-500/5 text-red-600 ring-red-500/20',
 }
 
-const StatusIconMap: Record<string, any> = {
+const StatusIconMap: Record<string, LucideIcon> = {
     CREATED: Clock,
     ASSIGNED: UserIcon,
     DISPATCHED: Truck,
@@ -93,7 +94,7 @@ export default function ShipmentCard({ shipment, viewMode, onTrack }: ShipmentCa
                         <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
                             <UserIcon className="h-3 w-3" />
                             <span className="text-sm font-semibold truncate">
-                                {(shipment.assignedDriverId as any)?.name || 'Unassigned'}
+                                {(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId.name : undefined) || 'Unassigned'}
                             </span>
                         </div>
                     </div>
@@ -148,7 +149,7 @@ export default function ShipmentCard({ shipment, viewMode, onTrack }: ShipmentCa
                     <div className="col-span-1">
                         <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Consignor</div>
                         <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">
-                            {typeof shipment.customerId === 'object' ? (shipment.customerId as any)?.name : 'Unknown'}
+                            {typeof shipment.customerId === 'object' ? shipment.customerId?.name : 'Unknown'}
                         </div>
                     </div>
 
@@ -156,7 +157,7 @@ export default function ShipmentCard({ shipment, viewMode, onTrack }: ShipmentCa
                         <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Rider</div>
                         <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate flex items-center gap-1">
                             <UserIcon className="h-3 w-3" />
-                            {(shipment.assignedDriverId as any)?.name || 'Unassigned'}
+                            {(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId.name : undefined) || 'Unassigned'}
                         </div>
                     </div>
 

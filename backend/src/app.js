@@ -50,7 +50,7 @@ app.use(
     credentials: true,
   })
 )
-app.use(express.json({ limit: '2mb' }))
+app.use(express.json({ limit: '2mb', verify: (req, res, buffer) => { if (req.originalUrl === '/api/payments/webhook') req.rawBody = buffer } }))
 app.use(morgan('dev'))
 
 app.get('/health', (req, res) => res.json({ ok: true }))

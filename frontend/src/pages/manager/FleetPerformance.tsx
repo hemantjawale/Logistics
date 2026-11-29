@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
@@ -72,7 +73,7 @@ export default function FleetPerformance() {
             const res = await api.get('/fleet-performance/drivers/leaderboard', {
                 params: { limit: 10 }
             })
-            return res.data.leaderboard as any[]
+            return res.data.leaderboard as DriverRank[]
         }
     })
 
@@ -81,7 +82,7 @@ export default function FleetPerformance() {
         queryKey: ['fuelAlerts'],
         queryFn: async () => {
             const res = await api.get('/fleet-performance/fuel/alerts')
-            return res.data.alerts as any[]
+            return res.data.alerts as FuelAlert[]
         }
     })
 
@@ -90,7 +91,7 @@ export default function FleetPerformance() {
         queryKey: ['fuelTrends', dateRange],
         queryFn: async () => {
             const res = await api.get('/fleet-performance/fuel/trends')
-            return res.data.trends as any[]
+            return res.data.trends as { date: string; totalLiters: number; totalDistance: number; totalCost: number }[]
         }
     })
 
@@ -104,7 +105,7 @@ export default function FleetPerformance() {
                 { name: 'Week 4', efficiency: 14.1, cost: 39000 },
             ]
         }
-        return fuelTrendsQ.data.map((t: any) => ({
+        return fuelTrendsQ.data.map((t) => ({
             name: t.date,
             efficiency: t.totalLiters > 0 ? (t.totalDistance / t.totalLiters) || 12 : 12,
             cost: t.totalCost
@@ -278,7 +279,7 @@ export default function FleetPerformance() {
                         <div className="bg-white dark:bg-slate-900 p-8 rounded-[3rem] border border-slate-200 dark:border-white/5 shadow-sm">
                             <h3 className="text-lg font-black text-slate-900 dark:text-white mb-6 tracking-tight">Maintenance Priority Matrix</h3>
                             <div className="space-y-4">
-                                {maintenanceData?.upcoming.slice(0, 3).map((record: any) => (
+                                {maintenanceData?.upcoming.slice(0, 3).map((record) => (
                                     <div key={record._id} className="flex items-center justify-between group">
                                         <div className="flex items-center gap-3">
                                             <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${record.priority === 'CRITICAL' ? 'bg-rose-500 text-white shadow-xl shadow-rose-500/20' : 'bg-slate-100 dark:bg-white/5 text-slate-600'
@@ -286,7 +287,7 @@ export default function FleetPerformance() {
                                                 <Wrench className="h-4 w-4" />
                                             </div>
                                             <div>
-                                                <p className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">{record.vehicleId?.plateNumber || 'FLEET-VH'}</p>
+                                                <p className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">{(typeof record.vehicleId === 'object' ? record.vehicleId.plateNumber : record.vehicleId) || 'FLEET-VH'}</p>
                                                 <p className="text-[10px] font-bold text-slate-500">{record.type.replace(/_/g, ' ')}</p>
                                             </div>
                                         </div>
@@ -442,7 +443,7 @@ export default function FleetPerformance() {
     )
 }
 
-function EfficiencyItem({ label, value, icon: Icon, color }: { label: string, value: string, icon: any, color: 'emerald' | 'blue' | 'purple' }) {
+function EfficiencyItem({ label, value, icon: Icon, color }: { label: string, value: string, icon: LucideIcon, color: 'emerald' | 'blue' | 'purple' }) {
     const colors = {
         emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400',
         blue: 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400',

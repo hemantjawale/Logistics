@@ -14,6 +14,11 @@ const invoiceSchema = new mongoose.Schema(
     currency: { type: String, default: 'INR' },
     status: { type: String, enum: INVOICE_STATUS, default: 'DRAFT' },
     dueAt: { type: Date },
+    paidAt: { type: Date },
+    paymentMethod: { type: String },
+    paymentTransactionId: { type: String },
+    razorpayOrderId: { type: String },
+    paymentAmountPaise: { type: Number },
   },
   { timestamps: true }
 )

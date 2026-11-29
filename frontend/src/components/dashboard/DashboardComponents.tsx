@@ -1,3 +1,6 @@
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import type { Shipment } from '../../types'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -11,8 +14,8 @@ import {
     ExternalLink
 } from 'lucide-react'
 
-export function MetricCard({ label, value, sub, icon: Icon, color, alert, delay }: any) {
-    const colors: any = {
+export function MetricCard({ label, value, sub, icon: Icon, color, alert, delay }: { label: string; value: ReactNode; sub: string; icon: LucideIcon; color: string; alert?: boolean; delay?: number }) {
+    const colors: Record<string, string> = {
         blue: 'text-blue-600 bg-blue-50 dark:bg-blue-500/10',
         cyan: 'text-cyan-600 bg-cyan-50 dark:bg-cyan-500/10',
         emerald: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10',
@@ -46,8 +49,8 @@ export function MetricCard({ label, value, sub, icon: Icon, color, alert, delay 
     )
 }
 
-export function ControlCard({ to, icon: Icon, title, desc, color }: any) {
-    const colors: any = {
+export function ControlCard({ to, icon: Icon, title, desc, color }: { to: string; icon: LucideIcon; title: string; desc: string; color: string }) {
+    const colors: Record<string, string> = {
         indigo: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600',
         purple: 'bg-purple-50 text-purple-600 group-hover:bg-purple-600',
         cyan: 'bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600',
@@ -73,8 +76,8 @@ export function ControlCard({ to, icon: Icon, title, desc, color }: any) {
     )
 }
 
-export function IntelligenceComponent({ title, icon: Icon, status, desc, color }: any) {
-    const colorClasses: any = {
+export function IntelligenceComponent({ title, icon: Icon, status, desc, color }: { title: string; icon: LucideIcon; status: string; desc: string; color: string }) {
+    const colorClasses: Record<string, string> = {
         blue: 'bg-blue-50 text-blue-600',
         amber: 'bg-amber-50 text-amber-600',
         emerald: 'bg-emerald-50 text-emerald-600',
@@ -118,7 +121,7 @@ export function RecentShipmentsList({ limit = 5 }: { limit?: number }) {
 
     return (
         <div className="space-y-4">
-            {data.map((s: any) => (
+            {data.map((s: Shipment) => (
                 <Link
                     key={s._id}
                     to={`/app/shipment/${s._id}`}

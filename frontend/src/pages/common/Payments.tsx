@@ -1,13 +1,9 @@
+import type { RazorpayResponse } from '../../razorpay'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
 import type { Invoice, Payout } from '../../types'
 
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
 
 export default function Payments() {
   const { user } = useAuth()
@@ -60,7 +56,7 @@ export default function Payments() {
         name: 'JSHS Logistics',
         description: `Payment for Invoice ${invoice._id.slice(-6)}`,
         order_id: order.id,
-        handler: async (response: any) => {
+        handler: async (response: RazorpayResponse) => {
           try {
             await api.post('/payments/razorpay/verify', {
               ...response,

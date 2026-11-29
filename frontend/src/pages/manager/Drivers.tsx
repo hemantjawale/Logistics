@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
@@ -300,7 +301,7 @@ export default function Drivers() {
     )
 }
 
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: any; color: string }) {
+function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: LucideIcon; color: string }) {
     return (
         <div className="glass-card">
             <div className="flex items-start justify-between">

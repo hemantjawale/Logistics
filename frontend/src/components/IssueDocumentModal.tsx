@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import type { Shipment } from '../types'
+import { getErrorMessage } from '../utils/errorHandler'
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, FileText, Loader2 } from 'lucide-react';
 import Modal from './Modal';
@@ -52,22 +54,18 @@ const DOCUMENT_TYPES = [
     }
 ];
 
-export default function IssueDocumentModal({ isOpen, onClose }: IssueDocumentModalProps) {
+export default function IssueDocumentModal(props: IssueDocumentModalProps) {
+    return props.isOpen ? <IssueDocumentForm {...props} /> : null;
+}
+
+function IssueDocumentForm({ isOpen, onClose }: IssueDocumentModalProps) {
     const queryClient = useQueryClient();
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedShipment, setSelectedShipment] = useState<any>(null);
+    const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
     const [selectedType, setSelectedType] = useState('COMMERCIAL_INVOICE');
 
     const debouncedSearch = useDebounce(searchTerm, 300);
 
-    // Reset state when opening
-    useEffect(() => {
-        if (isOpen) {
-            setSearchTerm('');
-            setSelectedShipment(null);
-            setSelectedType('COMMERCIAL_INVOICE');
-        }
-    }, [isOpen]);
 
     // Search Shipments
     const { data: searchResults, isLoading: isSearching } = useQuery({
@@ -95,8 +93,8 @@ export default function IssueDocumentModal({ isOpen, onClose }: IssueDocumentMod
             toast.success('Document issued successfully');
             onClose();
         },
-        onError: (err: any) => {
-            toast.error(err.response?.data?.error?.message || 'Failed to issue document');
+        onError: (err: unknown) => {
+            toast.error(getErrorMessage(err));
         }
     });
 
@@ -126,7 +124,7 @@ export default function IssueDocumentModal({ isOpen, onClose }: IssueDocumentMod
                         {/* Dropdown Results */}
                         {!selectedShipment && searchResults && searchResults.length > 0 && (
                             <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-white/10 shadow-xl z-50 overflow-hidden max-h-60 overflow-y-auto">
-                                {searchResults.map((shipment: any) => (
+                                {searchResults.map((shipment: Shipment) => (
                                     <button
                                         key={shipment._id}
                                         onClick={() => {

@@ -1,3 +1,4 @@
+import { requireRole } from '../middleware/rbac.js'
 import { Router } from 'express'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { requireAuth } from '../middleware/auth.js'
@@ -11,4 +12,4 @@ authRouter.post('/send-otp', asyncHandler(sendOtpHandler))
 authRouter.post('/forgot-password', asyncHandler(forgotPassword))
 authRouter.post('/reset-password', asyncHandler(resetPassword))
 authRouter.get('/me', requireAuth, asyncHandler(me))
-authRouter.get('/users', requireAuth, asyncHandler(listUsers))
+authRouter.get('/users', requireAuth, requireRole('MANAGER'), asyncHandler(listUsers))

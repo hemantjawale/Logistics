@@ -1,3 +1,4 @@
+import type { ShipmentEvent } from '../../types'
 import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation';
 import { Fragment, useState } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
@@ -184,8 +185,8 @@ export default function CustomerLiveTrackingModal({ shipmentId, onClose }: Custo
                                                     <div className="relative pl-6 space-y-4 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[2px] before:bg-gradient-to-b before:from-blue-400 before:via-blue-300 before:to-slate-200 dark:before:to-slate-700">
                                                         {[
                                                             { label: 'Order Placed', completed: true, time: data.shipment.createdAt },
-                                                            { label: 'Picked Up', completed: !!data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_PICKED_UP'), time: data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_PICKED_UP')?.createdAt },
-                                                            { label: 'In Transit', completed: data.shipment.status === 'IN_TRANSIT', time: data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_DISPATCHED')?.createdAt, current: data.shipment.status === 'IN_TRANSIT' },
+                                                            { label: 'Picked Up', completed: !!data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_PICKED_UP'), time: data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_PICKED_UP')?.createdAt },
+                                                            { label: 'In Transit', completed: data.shipment.status === 'IN_TRANSIT', time: data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_DISPATCHED')?.createdAt, current: data.shipment.status === 'IN_TRANSIT' },
                                                             { label: 'Out for Delivery', completed: data.shipment.status === 'OUT_FOR_DELIVERY', current: data.shipment.status === 'OUT_FOR_DELIVERY' },
                                                             { label: 'Delivered', completed: data.shipment.status === 'DELIVERED' },
                                                         ].map((step, idx) => (

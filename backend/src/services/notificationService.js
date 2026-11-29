@@ -16,7 +16,7 @@ export async function createNotification({ userId, type, severity = 'INFO', impo
   if (io) {
     console.log(`[NOTIF] Emitting 'notification:new' to room 'user:${userId}'`)
     io.to(`user:${userId}`).emit('notification:new', {
-      id: doc._id,
+      _id: doc._id,
       userId: doc.userId, // Add userId for client-side legacy verification
       type: doc.type,
       severity: doc.severity,

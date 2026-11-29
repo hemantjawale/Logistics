@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../utils/errorHandler'
 import { useState } from 'react';
 import { Star, MessageSquare, Camera } from 'lucide-react';
 import { api } from '../lib/api';
@@ -36,8 +37,8 @@ export default function ReviewModal({ isOpen, onClose, shipmentId, driverId, onS
             });
             toast.success('Thank you for your feedback!');
             onSuccess();
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || 'Failed to submit review');
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err));
         } finally {
             setIsSubmitting(false);
         }

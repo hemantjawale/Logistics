@@ -8,7 +8,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 export const env = {
   NODE_ENV: process.env.NODE_ENV ?? 'development',
   PORT: Number(process.env.PORT ?? 4000),
-  MONGODB_URI: process.env.MONGODB_URI,
+  MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/nextgen_logistics',
   JWT_SECRET: process.env.JWT_SECRET ?? 'dev-secret',
   CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,

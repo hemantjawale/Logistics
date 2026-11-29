@@ -5,19 +5,14 @@ import FleetTrackingMap from '../../components/FleetTrackingMap';
 import 'leaflet/dist/leaflet.css';
 import { api } from '../../lib/api';
 import { useAuth } from '../../auth/AuthContext';
-import type { Shipment, LocationPing } from '../../types';
+import type { Shipment, LocationPing, Vehicle } from '../../types';
 
 type VehiclePosition = {
   _id: string;
   position: LocationPing;
   lastUpdate: string;
   status: string;
-  vehicle: {
-    _id: string;
-    plateNumber: string;
-    model?: string;
-    status: string;
-  };
+  vehicle: Vehicle;
 };
 
 type TrackingData = {
@@ -26,7 +21,7 @@ type TrackingData = {
   locationHistory: LocationPing[];
   progressPercentage: number;
   estimatedArrival: string | null;
-  vehicle: any;
+  vehicle: Vehicle | null;
 };
 
 type FleetPosition = {
@@ -35,7 +30,7 @@ type FleetPosition = {
 
 export default function EnhancedTrackingDashboard() {
   const { socket } = useAuth();
-  const [selectedShipment, setSelectedShipment] = useState<string | null>(null);
+  const [chosenShipment, setSelectedShipment] = useState<string | null>(null);
   const [liveUpdates, setLiveUpdates] = useState<Record<string, { lat: number; lng: number; ts?: string }>>({});
   const [activeTab, setActiveTab] = useState<'shipments' | 'fleet'>('shipments');
 
@@ -47,6 +42,8 @@ export default function EnhancedTrackingDashboard() {
       return res.data.shipments as Shipment[];
     },
   });
+
+  const selectedShipment = chosenShipment || shipmentsQuery.data?.find(s => s.status === 'IN_TRANSIT')?._id || shipmentsQuery.data?.[0]?._id || null;
 
   // Fetch fleet positions
   const fleetQuery = useQuery({
@@ -81,26 +78,17 @@ export default function EnhancedTrackingDashboard() {
       }));
     };
 
+    const join = () => { if (selectedShipment) socket.emit('join:shipment', { shipmentId: selectedShipment }); };
+    join();
+    socket.on('connect', join);
     socket.on('shipment:locationUpdate', handleLocationUpdate);
 
     return () => {
+      socket.off('connect', join);
+      if (selectedShipment) socket.emit('leave:shipment', { shipmentId: selectedShipment });
       socket.off('shipment:locationUpdate', handleLocationUpdate);
     };
-  }, [socket]);
-
-  // Auto-select first shipment if none selected
-  useEffect(() => {
-    if (shipmentsQuery.data && !selectedShipment) {
-      const inTransitShipment = shipmentsQuery.data.find(s => s.status === 'IN_TRANSIT' || s.status === 'DISPATCHED');
-      if (inTransitShipment) {
-        setSelectedShipment(inTransitShipment._id);
-      } else if (shipmentsQuery.data.length > 0) {
-        setSelectedShipment(shipmentsQuery.data[0]._id);
-      }
-    }
-  }, [shipmentsQuery.data, selectedShipment]);
-
-
+  }, [socket, selectedShipment]);
 
   // Filter active shipments
   const activeShipments = (shipmentsQuery.data ?? []).filter(s =>
@@ -291,7 +279,7 @@ export default function EnhancedTrackingDashboard() {
                     <EnhancedTrackingMap
                       shipment={trackingQuery.data.shipment}
                       locations={trackingQuery.data.locationHistory}
-                      liveLocation={liveUpdates[selectedShipment] as any || trackingQuery.data.currentLocation}
+                      liveLocation={liveUpdates[selectedShipment] || trackingQuery.data.currentLocation}
                     />
                   </div>
 
@@ -405,13 +393,7 @@ export default function EnhancedTrackingDashboard() {
 
             <div style={{ height: 600 }}>
               <FleetTrackingMap
-                vehicles={(fleetQuery.data?.vehicles ?? []).map(v => ({
-                  _id: v.vehicle._id,
-                  type: 'TRUCK', // Default type if not available
-                  plateNumber: v.vehicle.plateNumber,
-                  status: v.vehicle.status === 'ACTIVE' ? 'IN_USE' : v.vehicle.status === 'STATIONARY' ? 'IDLE' : 'MAINTENANCE',
-                  location: v.position as any
-                })) as any[]}
+                vehicles={fleetQuery.data?.vehicles ?? []}
               />
             </div>
           </div>

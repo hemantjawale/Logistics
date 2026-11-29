@@ -23,7 +23,7 @@ export default function PredictiveTimeline({ shipment, events }: PredictiveTimel
         : (shipment.status === 'DISPATCHED' ? 3 : 0); // fallback mapping
 
     // Get the most relevant event for a status
-    const getEvent = (status: string) => {
+    const getEvent = (status: string): Pick<ShipmentEvent, 'createdAt' | 'description'> | null => {
         const index = BASE_STEPS.findIndex(s => s.id === status);
         const isDone = index < currentStepIndex;
 
@@ -39,7 +39,7 @@ export default function PredictiveTimeline({ shipment, events }: PredictiveTimel
 
         if (event) return event;
         // Fallback: if step is conceptually done but no exact event log found
-        if (isDone) return { createdAt: shipment.updatedAt || shipment.createdAt } as any;
+        if (isDone) return { createdAt: shipment.updatedAt || shipment.createdAt };
         return null;
     };
 

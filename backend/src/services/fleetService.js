@@ -7,7 +7,7 @@ export async function createVehicle(data) {
 }
 
 export async function updateVehicle(id, data) {
-  const vehicle = await Vehicle.findByIdAndUpdate(id, data, { new: true })
+  const vehicle = await Vehicle.findByIdAndUpdate(id, data, { new: true, runValidators: true })
   if (!vehicle) {
     const err = new Error('Vehicle not found')
     err.statusCode = 404

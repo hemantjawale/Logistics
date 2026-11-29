@@ -30,7 +30,7 @@ export default function ManagerDashboard() {
         queryKey: ['sim-status'],
         queryFn: () => simulationApi.getStatus(),
         refetchInterval: (query) => {
-            return (query.state.data as any)?.running ? 10000 : false;
+            return query.state.data?.running ? 10000 : false;
         },
         refetchOnWindowFocus: true
     })
@@ -53,6 +53,7 @@ export default function ManagerDashboard() {
         />
     )
 
+    if (!kpisQuery.data) return <ErrorDisplay message="No dashboard data available" onRetry={() => kpisQuery.refetch()} />
     const kpis = kpisQuery.data;
 
     return (

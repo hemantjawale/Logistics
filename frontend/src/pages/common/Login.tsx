@@ -60,7 +60,7 @@ export default function Login() {
       // Small delay to ensure token is properly set in API interceptor
       await new Promise(resolve => setTimeout(resolve, 100))
 
-      const from = (location.state as any)?.from?.pathname || '/app/dashboard'
+      const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/app/dashboard'
       nav(from, { replace: true })
     } catch (err: unknown) {
       // Ensure we log out if the login succeeded but role check failed

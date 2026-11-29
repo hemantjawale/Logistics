@@ -520,7 +520,7 @@ export async function updateShipment(req, res) {
       // Final Invoicing for delivery
       automateInvoicing(shipment, req.user).catch(err => console.error('Final invoicing failed:', err.message));
     };
-    generateDeliveryDocs().catch(console.error);
+    await generateDeliveryDocs().catch(console.error);
   }
 
   res.json({ shipment })
@@ -615,6 +615,10 @@ export async function deliverShipment(req, res) {
       return res.status(403).json({ error: { message: 'Forbidden' } })
     }
 
+    if (!['IN_TRANSIT', 'DELAYED', 'OUT_FOR_DELIVERY'].includes(shipment.status)) {
+      return res.status(400).json({ error: { message: 'Shipment must be in transit before delivery' } });
+    }
+
     const { otp } = req.body
 
     // Managers can bypass OTP if needed, or we enforce it strictly. 
@@ -626,6 +630,7 @@ export async function deliverShipment(req, res) {
       return res.status(400).json({ error: { message: 'Invalid delivery completion OTP' } })
     }
 
+    shipment.deliveryCompleteOtp = undefined
     shipment.status = 'DELIVERED'
     shipment.lastEventAt = new Date()
 
@@ -692,7 +697,8 @@ export async function deliverShipment(req, res) {
               userId: manager._id,
               message: `URGENT: Vehicle ${v.plateNumber} reached ${Math.round(distanceSinceService)}km since last service and is now vacant. Marked for MAINTENANCE.`,
               type: 'MAINTENANCE',
-              severity: 'CRITICAL',
+              severity: 'ERROR',
+              importance: 'HIGH',
               metadata: { vehicleId: v._id, plateNumber: v.plateNumber },
             })
           }
@@ -714,8 +720,7 @@ export async function deliverShipment(req, res) {
       }
     }
 
-    res.json({ shipment })
-
+    // Complete paperwork before responding so subsequent document requests are consistent.
     // Real Automation: Auto-generate delivery paperwork
     const generateDeliveryDocs = async () => {
       const types = ['POD', 'GST_INVOICE'];
@@ -761,7 +766,8 @@ export async function deliverShipment(req, res) {
     generateDeliveryDocs().catch(console.error);
 
     // Final Invoicing for delivery
-    automateInvoicing(shipment, req.user).catch(err => console.error('Final invoicing failed:', err.message));
+    await automateInvoicing(shipment, req.user).catch(err => console.error('Final invoicing failed:', err.message));
+    res.json({ shipment });
   } catch (error) {
     console.error('Error in deliverShipment:', error);
     res.status(500).json({ error: { message: error.message || 'Internal Server Error' } });
@@ -1043,6 +1049,13 @@ export async function markShipmentLoaded(req, res) {
       return res.status(403).json({ error: { message: 'Forbidden' } });
     }
 
+    if (shipment.status !== 'ASSIGNED' || !shipment.assignedDriverId || !shipment.assignedVehicleId) {
+      return res.status(400).json({ error: { message: 'Only an assigned shipment with a driver and vehicle can be loaded' } });
+    }
+    if (['PENDING_APPROVAL', 'REJECTED'].includes(shipment.approvalStatus)) {
+      return res.status(400).json({ error: { message: 'Shipment approval is required before loading' } });
+    }
+
     // Update shipment status to loaded
     shipment.loadingStatus = 'LOADED';
     shipment.loadedAt = new Date();
@@ -1178,6 +1191,8 @@ export async function verifyProofOfLoading(req, res) {
     return res.status(403).json({ error: { message: 'Forbidden' } });
   }
 
+  if (!shipment.proofOfLoading) return res.status(400).json({ error: { message: 'Upload proof of loading before verification' } });
+
   // Verify proof of loading
   shipment.proofOfLoadingVerified = true;
   shipment.proofOfLoadingVerifiedAt = new Date();
@@ -1203,8 +1218,8 @@ export async function startShipment(req, res) {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) return res.status(404).json({ error: { message: 'Shipment not found' } });
 
-  // Only assigned driver can start the shipment
-  if (String(shipment.assignedDriverId ?? '') !== String(req.user._id)) {
+  // Assigned driver or manager can start the shipment
+  if (req.user.role !== 'MANAGER' && String(shipment.assignedDriverId ?? '') !== String(req.user._id)) {
     return res.status(403).json({ error: { message: 'Forbidden' } });
   }
 

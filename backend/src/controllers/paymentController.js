@@ -44,6 +44,7 @@ export async function listInvoices(req, res) {
   if (role === 'DRIVER') return res.json({ invoices: [] })
 
   const q = {}
+  if (req.query.shipmentId) q.shipmentId = req.query.shipmentId
   if (role === 'CUSTOMER') {
     q.customerId = req.user._id
   }
@@ -297,6 +298,10 @@ export async function createRazorpayOrder(req, res) {
   const invoice = await Invoice.findById(invoiceId);
   if (!invoice) return res.status(404).json({ error: { message: 'Invoice not found' } });
 
+  if (req.user.role !== 'CUSTOMER' || String(invoice.customerId) !== String(req.user._id)) return res.status(403).json({ error: { message: 'Forbidden' } });
+  if (invoice.status !== 'ISSUED') return res.status(409).json({ error: { message: 'Invoice is not payable' } });
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ error: { message: 'Payment gateway is not configured' } });
+
   // For hackathon: set amount to ₹1 (100 paise) as requested
   const amount = 100;
 
@@ -309,6 +314,9 @@ export async function createRazorpayOrder(req, res) {
 
   try {
     const order = await razorpay.orders.create(options);
+    invoice.razorpayOrderId = order.id;
+    invoice.paymentAmountPaise = amount;
+    await invoice.save();
     res.json({
       id: order.id,
       amount: order.amount,
@@ -324,11 +332,19 @@ export async function createRazorpayOrder(req, res) {
 export async function verifyRazorpayPayment(req, res) {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature, invoiceId } = req.body;
 
+  const target = await Invoice.findById(invoiceId);
+  if (!target) return res.status(404).json({ error: { message: 'Invoice not found' } });
+  if (req.user.role !== 'CUSTOMER' || String(target.customerId) !== String(req.user._id)) return res.status(403).json({ error: { message: 'Forbidden' } });
+  if (!target.razorpayOrderId || target.razorpayOrderId !== razorpay_order_id || !process.env.RAZORPAY_KEY_SECRET) return res.status(400).json({ error: { message: 'Payment order does not match invoice' } });
+  if (target.status === 'PAID') return res.json({ success: true, invoice: target });
+
   const hmac = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'secret_placeholder');
   hmac.update(razorpay_order_id + '|' + razorpay_payment_id);
   const generated_signature = hmac.digest('hex');
 
   if (generated_signature === razorpay_signature) {
+    const payment = await razorpay.payments.fetch(razorpay_payment_id);
+    if (payment.order_id !== target.razorpayOrderId || payment.status !== 'captured' || payment.currency !== target.currency || payment.amount !== target.paymentAmountPaise) return res.status(400).json({ error: { message: 'Payment does not match invoice' } });
     // Payment verified
     const invoice = await Invoice.findById(invoiceId);
     if (invoice) {
@@ -377,6 +393,11 @@ export async function verifyRazorpayPayment(req, res) {
 
 // **WORKFLOW 2: Payment Webhook Endpoint for Bank/External Payment Providers**
 export async function paymentWebhook(req, res) {
+  const secret = process.env.PAYMENT_WEBHOOK_SECRET;
+  if (!secret) return res.status(503).json({ error: 'Payment webhook is not configured' });
+  const signature = req.get('x-payment-signature') || req.get('x-razorpay-signature') || '';
+  const expected = crypto.createHmac('sha256', secret).update(req.rawBody || Buffer.alloc(0)).digest('hex');
+  if (!/^[a-f0-9]{64}$/i.test(signature) || !crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'))) return res.status(401).json({ error: 'Invalid webhook signature' });
   const { event, payload } = req.body;
 
   console.log(`[PAYMENT WEBHOOK] Received event: ${event}`);
@@ -396,6 +417,7 @@ export async function paymentWebhook(req, res) {
         return res.json({ status: 'already_processed' });
       }
 
+      if (!transactionId || !Number.isFinite(amount) || amount !== invoice.amount) return res.status(400).json({ error: 'Payment amount does not match invoice' });
       // Update invoice status
       invoice.status = 'PAID';
       invoice.paidAt = new Date();

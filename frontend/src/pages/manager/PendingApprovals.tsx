@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../utils/errorHandler'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
@@ -40,8 +41,8 @@ export default function PendingApprovals() {
             queryClient.invalidateQueries({ queryKey: ['pendingApprovals'] })
             setSelectedShipment(null)
         },
-        onError: (err: any) => {
-            const msg = err.response?.data?.error?.message || err.response?.data?.error || 'Approval failed'
+        onError: (err: unknown) => {
+            const msg = getErrorMessage(err)
             toast.error(typeof msg === 'string' ? msg : 'Approval failed')
         }
     })
@@ -57,8 +58,8 @@ export default function PendingApprovals() {
             setSelectedShipment(null)
             setRejectionReason('')
         },
-        onError: (err: any) => {
-            const msg = err.response?.data?.error?.message || err.response?.data?.error || 'Rejection failed'
+        onError: (err: unknown) => {
+            const msg = getErrorMessage(err)
             toast.error(typeof msg === 'string' ? msg : 'Rejection failed')
         }
     })
@@ -117,7 +118,7 @@ export default function PendingApprovals() {
                                             </div>
                                             <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                                                 <User className="h-3 w-3" />
-                                                {(s.customerId as any)?.name || 'Unknown Customer'}
+                                                {(typeof s.customerId === 'object' ? s.customerId.name : undefined) || 'Unknown Customer'}
                                             </p>
                                             <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 text-xs">
                                                 <div className="space-y-1">
@@ -205,14 +206,14 @@ export default function PendingApprovals() {
                                             <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/5">
                                                 <div className="flex items-center gap-3">
                                                     <Truck className="h-4 w-4 text-indigo-500" />
-                                                    <span className="text-sm font-bold">{(selectedShipment.assignedVehicleId as any)?.plateNumber || 'TBD'}</span>
+                                                    <span className="text-sm font-bold">{(typeof selectedShipment.assignedVehicleId === 'object' ? selectedShipment.assignedVehicleId.plateNumber : undefined) || 'TBD'}</span>
                                                 </div>
                                                 <span className="text-[10px] font-bold text-slate-400 uppercase">Auto-Assigned</span>
                                             </div>
                                             <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/5">
                                                 <div className="flex items-center gap-3">
                                                     <User className="h-4 w-4 text-emerald-500" />
-                                                    <span className="text-sm font-bold">{(selectedShipment.assignedDriverId as any)?.name || 'TBD'}</span>
+                                                    <span className="text-sm font-bold">{(typeof selectedShipment.assignedDriverId === 'object' ? selectedShipment.assignedDriverId.name : undefined) || 'TBD'}</span>
                                                 </div>
                                                 <span className="text-[10px] font-bold text-slate-400 uppercase">Auto-Assigned</span>
                                             </div>

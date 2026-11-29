@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../utils/errorHandler'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
@@ -44,8 +45,8 @@ export default function DriverEarnings() {
             setShowWithdrawModal(false)
             setWithdrawAmount('')
         },
-        onError: (err: any) => {
-            toast.error(err.response?.data?.error || 'Withdrawal failed')
+        onError: (err: unknown) => {
+            toast.error(getErrorMessage(err))
         }
     })
 

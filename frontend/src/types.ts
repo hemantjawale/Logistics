@@ -1,3 +1,4 @@
+import type { GeoJsonObject } from 'geojson'
 export type Role = 'MANAGER' | 'DRIVER' | 'CUSTOMER'
 
 export type ShipmentStatus = 'CREATED' | 'ASSIGNED' | 'DISPATCHED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELAYED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CLOSED' | 'CANCELLED'
@@ -17,9 +18,9 @@ export type Shipment = {
   destination: Point
   shipmentType?: 'KIRANA' | 'DAWAI' | 'KAPDA' | 'DAIRY' | 'AUTO_PARTS' | 'ELECTRONICS'
   status: ShipmentStatus
-  assignedVehicleId?: string
-  assignedDriverId?: string
-  customerId?: string | { _id: string; name: string; email: string; phone: string }
+  assignedVehicleId?: string | Vehicle
+  assignedDriverId?: string | User
+  customerId?: string | { _id: string; name: string; email: string; phone: string; legalName?: string }
   consignee?: {
     name: string
     contact: string
@@ -30,7 +31,7 @@ export type Shipment = {
   predictedEtaUpdatedAt?: string
   distanceRemainingKm?: number
   progressPercentage?: number
-  weatherTrafficImpact?: any
+  weatherTrafficImpact?: { weather?: string; traffic?: string; delayMinutes?: number; riskLevel?: string; impact?: number }
   currentLocation?: { lat: number; lng: number; updatedAt: string }
   packageDetails?: { weight: number; dimensions: string }
   deliveryType?: 'standard' | 'express'
@@ -49,7 +50,7 @@ export type Shipment = {
   consigneeEsign?: string
   consigneeEsignedAt?: string
   lastEventAt?: string
-  routeGeoJson?: any
+  routeGeoJson?: GeoJsonObject
   routeProvider?: string
   routeDistanceKm?: number
   routeDurationMin?: number
@@ -83,7 +84,7 @@ export type ShipmentEvent = {
   description?: string
   location?: Point
   actorId?: { _id: string; name: string; role: string } | string
-  metadata?: any
+  metadata?: Record<string, unknown>
   createdAt: string
 }
 
@@ -244,6 +245,9 @@ export type Invoice = {
 }
 
 export type Notification = {
+  metadata?: { plateNumber?: string }
+  isResolved?: boolean
+  title?: string
   _id: string
   type: string
   message: string
@@ -434,7 +438,7 @@ export type DriverBehaviorAnalytics = {
     type: string
     severity: number
     ts: string
-    metadata?: any
+    metadata?: Record<string, unknown>
   }>
   trends: Array<{
     _id: { date: string; type: string }
@@ -494,7 +498,7 @@ export type AICategorization = {
   confidence: number
   suggestedBy: 'AI' | 'MANUAL'
   processedAt?: string
-  rawResponse?: any
+  rawResponse?: unknown
 }
 
 export type ApprovalStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'NOT_REQUIRED'
@@ -513,7 +517,7 @@ export type ShipmentPayment = {
   status: 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED'
   paidAt?: string
   paymentMethod?: string
-  metadata?: any
+  metadata?: Record<string, unknown>
   createdAt: string
 }
 

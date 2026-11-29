@@ -1,3 +1,7 @@
+import type { Point, Shipment } from '../../types'
+import type { RazorpayOrder } from '../../razorpay'
+import type { RazorpayResponse } from '../../razorpay'
+import { getErrorMessage } from '../../utils/errorHandler'
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
@@ -20,11 +24,6 @@ import LocationSearch from '../../components/LocationSearch'
 import { formatCurrency } from '../../utils'
 import { PACKAGE_DIMENSIONS } from '../../constants'
 
-declare global {
-    interface Window {
-        Razorpay: any;
-    }
-}
 
 export default function CustomerCreateShipment() {
     const { user } = useAuth()
@@ -38,8 +37,8 @@ export default function CustomerCreateShipment() {
     const [step, setStep] = useState(1)
     const [paymentOption, setPaymentOption] = useState<'PAY_NOW' | 'PAY_LATER'>('PAY_NOW')
     const [formData, setFormData] = useState({
-        origin: null as any,
-        destination: null as any,
+        origin: null as Point | null,
+        destination: null as Point | null,
         goodsImages: [] as string[],
         weight: 0,
         dimensions: '',
@@ -54,8 +53,8 @@ export default function CustomerCreateShipment() {
     const [pricingMode, setPricingMode] = useState<'AUTO' | 'CUSTOM'>('AUTO')
     const [customPrice, setCustomPrice] = useState<number | ''>('')
     const [estimatedCost, setEstimatedCost] = useState(0)
-    const [createdShipment, setCreatedShipment] = useState<any>(null)
-    const [razorpayOrder, setRazorpayOrder] = useState<any>(null)
+    const [createdShipment, setCreatedShipment] = useState<Shipment | null>(null)
+    const [razorpayOrder, setRazorpayOrder] = useState<RazorpayOrder | null>(null)
 
     const isPhoneValid = /^(\+91)?[6-9]\d{9}$/.test(formData.consigneeContact)
 
@@ -170,13 +169,9 @@ export default function CustomerCreateShipment() {
             }
 
 
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Create Shipment Error Object:', err)
-            if (err.response) {
-                console.error('Server Response:', err.response.data)
-                console.error('Status:', err.response.status)
-            }
-            toast.error(err.response?.data?.error?.message || err.response?.data?.error || err.message || 'Failed to create shipment')
+            toast.error(getErrorMessage(err))
         } finally {
             setLoading(false)
         }
@@ -196,7 +191,7 @@ export default function CustomerCreateShipment() {
             name: 'JSHS Logistics',
             description: `Shipment Payment - ${createdShipment.referenceId}`,
             order_id: razorpayOrder.orderId,
-            handler: async (response: any) => {
+            handler: async (response: RazorpayResponse) => {
                 try {
                     const res = await api.post('/customer/payments/verify', {
                         razorpayOrderId: response.razorpay_order_id,
@@ -291,7 +286,7 @@ export default function CustomerCreateShipment() {
                             <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Pickup Location</label>
                             <LocationSearch
                                 value={formData.origin}
-                                onChange={(loc: any) => setFormData(prev => ({ ...prev, origin: loc }))}
+                                onChange={(loc) => setFormData(prev => ({ ...prev, origin: loc }))}
                                 placeholder="Enter pickup address..."
                             />
                         </div>
@@ -299,7 +294,7 @@ export default function CustomerCreateShipment() {
                             <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Dropoff Location</label>
                             <LocationSearch
                                 value={formData.destination}
-                                onChange={(loc: any) => setFormData(prev => ({ ...prev, destination: loc }))}
+                                onChange={(loc) => setFormData(prev => ({ ...prev, destination: loc }))}
                                 placeholder="Enter destination address..."
                             />
                         </div>
@@ -410,7 +405,7 @@ export default function CustomerCreateShipment() {
                                     <label className="text-sm font-medium">Goods Category</label>
                                     <select
                                         value={formData.category}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as any }))}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as typeof formData.category }))}
                                         className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none"
                                     >
                                         <option value="KIRANA">Kirana (Grocery)</option>

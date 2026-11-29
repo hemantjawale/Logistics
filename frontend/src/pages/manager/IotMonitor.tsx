@@ -1,3 +1,5 @@
+import type { Notification } from '../../types';
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -65,8 +67,8 @@ export default function IotMonitor() {
     const notificationsQuery = useQuery({
         queryKey: ['iotNotifications'],
         queryFn: async () => {
-            const res = await api.get('/notifications');
-            return res.data.notifications.filter((n: any) =>
+            const res = await api.get<{notifications: Notification[]}>('/notifications');
+            return res.data.notifications.filter((n) =>
                 ['LOW_FUEL', 'TEMP_BREACH', 'MAINTENANCE'].includes(n.type) && !n.isResolved
             );
         },
@@ -86,7 +88,7 @@ export default function IotMonitor() {
     useEffect(() => {
         if (!socket) return;
 
-        const handleIotUpdate = (data: any) => {
+        const handleIotUpdate = (data: {vehicleId: string; fuel: number; temp?: number; batteryVoltage?: number; engineStatus?: VehicleIotData["engineStatus"]; lat: number; lng: number}) => {
             setIotUpdates(prev => ({
                 ...prev,
                 [data.vehicleId]: {
@@ -328,7 +330,7 @@ export default function IotMonitor() {
 
                     <div className="space-y-4">
                         {alerts.length > 0 ? (
-                            alerts.map((notif: any) => (
+                            alerts.map((notif) => (
                                 <div key={notif._id} className="p-4 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/30 rounded-[1.5rem] flex gap-4 items-start animate-in slide-in-from-right-4 duration-300">
                                     <div className="h-10 w-10 rounded-xl bg-red-100 dark:bg-red-900/40 flex items-center justify-center flex-shrink-0">
                                         <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
@@ -377,7 +379,7 @@ export default function IotMonitor() {
     );
 }
 
-function StatCard({ label, value, icon: Icon, isAlert = false }: { label: string, value: number | string, icon: any, isAlert?: boolean }) {
+function StatCard({ label, value, icon: Icon, isAlert = false }: { label: string, value: number | string, icon: LucideIcon, isAlert?: boolean }) {
     return (
         <div className={`p-4 rounded-3xl min-w-[140px] ${isAlert ? 'bg-red-500/10 border border-red-500/20' : 'bg-white/5 border border-white/10'}`}>
             <div className="flex items-center gap-2 mb-1">

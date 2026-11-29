@@ -1,3 +1,5 @@
+import { referenceId } from '../../utils/reference'
+import { getErrorMessage } from '../../utils/errorHandler'
 import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -89,7 +91,7 @@ export default function ShipmentDetail() {
   const simStatusQuery = useQuery({
     queryKey: ['sim-status'],
     queryFn: () => simulationApi.getStatus(),
-    refetchInterval: (query) => (query.state.data as any)?.running ? 10000 : false,
+    refetchInterval: (query) => query.state.data?.running ? 10000 : false,
     refetchOnWindowFocus: true,
     enabled: isManagerPortal // Only managers can access simulation status
   })
@@ -215,8 +217,8 @@ export default function ShipmentDetail() {
 
   async function assign() {
     if (!id || !shipment) return;
-    const driverId = assignDriverId ?? shipment.assignedDriverId ?? '';
-    const vehicleId = assignVehicleId ?? shipment.assignedVehicleId ?? '';
+    const driverId = assignDriverId ?? referenceId(shipment.assignedDriverId);
+    const vehicleId = assignVehicleId ?? referenceId(shipment.assignedVehicleId);
     if (!driverId || !vehicleId) return alert('Select driver and vehicle');
     try {
       await shipmentApi.assign(id, { driverId, vehicleId });
@@ -333,7 +335,7 @@ export default function ShipmentDetail() {
         toast.success('Simulation Engine Active');
       }
       simStatusQuery.refetch();
-    } catch (error) {
+    } catch {
       toast.error('Failed to control simulation');
     }
   }
@@ -350,7 +352,7 @@ export default function ShipmentDetail() {
             <div className="space-y-1">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Assign Driver</label>
               <select
-                value={assignDriverId ?? shipment.assignedDriverId ?? ''}
+                value={assignDriverId ?? referenceId(shipment.assignedDriverId)}
                 onChange={(e) => setAssignDriverId(e.target.value)}
                 className="input-glass w-full"
               >
@@ -363,7 +365,7 @@ export default function ShipmentDetail() {
             <div className="space-y-1">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Assign Vehicle</label>
               <select
-                value={assignVehicleId ?? shipment.assignedVehicleId ?? ''}
+                value={assignVehicleId ?? referenceId(shipment.assignedVehicleId)}
                 onChange={(e) => setAssignVehicleId(e.target.value)}
                 className="input-glass w-full"
               >
@@ -462,7 +464,7 @@ export default function ShipmentDetail() {
         isOpen={isReviewModalOpen}
         onClose={() => setIsReviewModalOpen(false)}
         shipmentId={shipment._id}
-        driverId={typeof shipment.assignedDriverId === 'object' ? (shipment.assignedDriverId as any)._id : shipment.assignedDriverId}
+        driverId={referenceId(shipment.assignedDriverId)}
         onSuccess={() => {
           setIsReviewModalOpen(false);
           reviewQuery.refetch();
@@ -607,8 +609,8 @@ export default function ShipmentDetail() {
                       await api.post(`/shipments/${id}/accept`);
                       await shipmentData.refetch();
                       toast.success('Assignment Accepted');
-                    } catch (err: any) {
-                      toast.error(err.response?.data?.error?.message || 'Failed to accept');
+                    } catch (err: unknown) {
+                      toast.error(getErrorMessage(err));
                     }
                   }} className="btn-primary bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20">Accept</button>
                   <button onClick={async () => {
@@ -618,8 +620,8 @@ export default function ShipmentDetail() {
                       await api.post(`/shipments/${id}/reject`, { reason });
                       await shipmentData.refetch();
                       toast.error('Assignment Rejected');
-                    } catch (err: any) {
-                      toast.error(err.response?.data?.error?.message || 'Failed to reject');
+                    } catch (err: unknown) {
+                      toast.error(getErrorMessage(err));
                     }
                   }} className="btn-ghost border-rose-200 text-rose-600 hover:bg-rose-50">Reject</button>
                 </>
@@ -655,8 +657,8 @@ export default function ShipmentDetail() {
                   await api.post(`/shipments/${id}/cancel`, { reason });
                   await shipmentData.refetch();
                   toast.success('Shipment Cancelled');
-                } catch (err: any) {
-                  toast.error(err.response?.data?.error?.message || 'Failed to cancel');
+                } catch (err: unknown) {
+                  toast.error(getErrorMessage(err));
                 }
               }}
               className="p-2.5 rounded-xl border border-rose-100 text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
@@ -717,20 +719,20 @@ export default function ShipmentDetail() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Building className="h-3 w-3 text-slate-400" />
-                    <span className="text-sm font-bold">{(shipment.customerId as any)?.legalName || 'N/A'}</span>
+                    <span className="text-sm font-bold">{(typeof shipment.customerId === 'object' ? shipment.customerId : undefined)?.legalName || 'N/A'}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <UserIcon className="h-3 w-3 text-slate-400" />
-                    <span className="text-xs font-medium">{(shipment.customerId as any)?.name || 'N/A'}</span>
+                    <span className="text-xs font-medium">{(typeof shipment.customerId === 'object' ? shipment.customerId : undefined)?.name || 'N/A'}</span>
                   </div>
                   <div className="flex items-center gap-4 pt-1">
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
                       <Mail className="h-3 w-3" />
-                      {(shipment.customerId as any)?.email || 'N/A'}
+                      {(typeof shipment.customerId === 'object' ? shipment.customerId : undefined)?.email || 'N/A'}
                     </div>
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
                       <Phone className="h-3 w-3" />
-                      {(shipment.customerId as any)?.phone || 'N/A'}
+                      {(typeof shipment.customerId === 'object' ? shipment.customerId : undefined)?.phone || 'N/A'}
                     </div>
                   </div>
                 </div>
@@ -784,11 +786,11 @@ export default function ShipmentDetail() {
               </div>
               <div className="flex items-center gap-4 mb-6">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-2xl font-black shadow-lg shadow-blue-500/20 border border-white/10">
-                  {(shipment.assignedDriverId as any).name[0]}
+                  {(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId : undefined)?.name[0]}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-black text-xl tracking-tight">{(shipment.assignedDriverId as any).name}</h4>
+                    <h4 className="font-black text-xl tracking-tight">{(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId : undefined)?.name}</h4>
                     <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-400 font-bold uppercase tracking-widest mt-0.5">
@@ -800,17 +802,17 @@ export default function ShipmentDetail() {
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10 text-center hover:bg-white/10 transition-colors">
                   <Star className="h-4 w-4 text-amber-500 mx-auto mb-1" />
-                  <div className="text-sm font-black">{(shipment.assignedDriverId as any).performanceRating || 5}/5</div>
+                  <div className="text-sm font-black">{(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId : undefined)?.performanceRating || 5}/5</div>
                   <div className="text-[8px] font-bold text-slate-500 uppercase">Rating</div>
                 </div>
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10 text-center hover:bg-white/10 transition-colors">
                   <Clock className="h-4 w-4 text-blue-400 mx-auto mb-1" />
-                  <div className="text-sm font-black">{(shipment.assignedDriverId as any).yearsOfExperience || 0}y</div>
+                  <div className="text-sm font-black">{(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId : undefined)?.yearsOfExperience || 0}y</div>
                   <div className="text-[8px] font-bold text-slate-500 uppercase">Exp</div>
                 </div>
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10 text-center hover:bg-white/10 transition-colors">
-                  <AlertTriangle className={`h-4 w-4 mx-auto mb-1 ${(shipment.assignedDriverId as any).challansCount > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
-                  <div className="text-sm font-black">{(shipment.assignedDriverId as any).challansCount || 0}</div>
+                  <AlertTriangle className={`h-4 w-4 mx-auto mb-1 ${((typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId : undefined)?.challansCount ?? 0) > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
+                  <div className="text-sm font-black">{(typeof shipment.assignedDriverId === 'object' ? shipment.assignedDriverId : undefined)?.challansCount || 0}</div>
                   <div className="text-[8px] font-bold text-slate-500 uppercase">Challans</div>
                 </div>
               </div>

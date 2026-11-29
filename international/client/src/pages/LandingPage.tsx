@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import Globe from 'react-globe.gl';
+import Globe, { type GlobeMethods } from 'react-globe.gl';
 import { motion } from 'framer-motion';
 import { ArrowRight, Globe as GlobeIcon, Package, ShieldCheck, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 const LandingPage = () => {
     const navigate = useNavigate();
     // Use proper ref type for Globe if possible, or any
-    const globeEl = useRef<any>(null);
+    const globeEl = useRef<GlobeMethods | undefined>(undefined);
 
     useEffect(() => {
         // Auto-rotate globe
@@ -17,7 +17,8 @@ const LandingPage = () => {
         }
     }, []);
 
-    const user = JSON.parse(localStorage.getItem('international_user') || 'null');
+    let user: { name: string } | null = null;
+    try { user = JSON.parse(localStorage.getItem('international_user') || 'null'); } catch { /* Ignore invalid saved session. */ }
 
     const featureCards = [
         {

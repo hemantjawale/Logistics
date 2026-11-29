@@ -1,3 +1,4 @@
+import type { ShipmentEvent } from '../../types'
 import { useLiveShipmentLocation } from '../../hooks/useLiveShipmentLocation';
 import { Fragment, useState } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
@@ -217,7 +218,7 @@ export default function ManagerLiveTrackingModal({ shipmentId, onClose }: Manage
                                                                 className="overflow-hidden"
                                                             >
                                                                 <div className="p-3 space-y-2 border-t border-slate-700 max-h-64 overflow-y-auto">
-                                                                    {data.recentEvents?.slice(0, 10).map((event: any, idx: number) => (
+                                                                    {data.recentEvents?.slice(0, 10).map((event: ShipmentEvent, idx: number) => (
                                                                         <div key={idx} className="p-2 bg-slate-800 rounded-lg">
                                                                             <div className="text-[9px] font-bold text-white mb-0.5">{event.type}</div>
                                                                             <div className="text-[8px] text-slate-400">{new Date(event.createdAt).toLocaleString()}</div>

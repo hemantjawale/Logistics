@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 /* eslint-disable react-refresh/only-export-components */
 
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Socket } from 'socket.io-client'
 
@@ -62,6 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [socket, setSocket] = useState<Socket | null>(null)
 
+  const logout = useCallback(() => {
+    queryClient.clear()
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    setToken(null)
+    setUser(null)
+  }, [queryClient])
+
   // Verify session on mount
   useEffect(() => {
     async function init() {
@@ -84,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     init()
-  }, [])
+  }, [logout])
 
   useEffect(() => {
     if (!token) {
@@ -131,18 +139,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }
 
-  function logout() {
-    queryClient.clear()
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    setToken(null)
-    setUser(null)
-  }
 
-  const value = useMemo<AuthContextValue>(
-    () => ({ token, user, socket, isLoading, login, register, logout }),
-    [token, user, socket, isLoading]
-  )
+  const value: AuthContextValue = { token, user, socket, isLoading, login, register, logout }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

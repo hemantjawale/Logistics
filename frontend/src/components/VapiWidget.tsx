@@ -41,13 +41,13 @@ const VapiWidget: React.FC<VapiWidgetProps> = ({ apiKey, assistantId, config = {
       setIsSpeaking(false)
     })
 
-    vapiInstance.on('message', (message: any) => {
+    vapiInstance.on('message', (message: { type?: string; role?: string; transcript?: string }) => {
       if (message?.type === 'transcript') {
         setTranscript(prev => [
           ...prev,
           {
-            role: message.role,
-            text: message.transcript,
+            role: message.role || 'assistant',
+            text: message.transcript || '',
           },
         ])
       }

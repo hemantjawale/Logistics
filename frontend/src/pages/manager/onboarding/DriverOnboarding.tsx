@@ -1,3 +1,6 @@
+import type { LucideIcon } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
+import { getErrorMessage } from '../../../utils/errorHandler'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
@@ -18,7 +21,7 @@ export default function DriverOnboarding() {
     const navigate = useNavigate()
     const [loading, setLoading] = useState(false)
     const [generating, setGenerating] = useState(false)
-    const [formData, setFormData] = useState<any>({
+    const [formData, setFormData] = useState({
         name: '',
         email: '',
         phone: '',
@@ -42,6 +45,7 @@ export default function DriverOnboarding() {
         },
         yearsOfExperience: 0,
         employmentId: '',
+        joiningDate: '',
         insuranceProvider: '',
         insuranceCoverage: '',
         onboardingStatus: 'COMPLETED'
@@ -60,29 +64,27 @@ export default function DriverOnboarding() {
         }
     }
 
-    const handleSubmit = async (e: any) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setLoading(true)
         try {
             await api.post('/fleet/drivers/onboard', formData)
             toast.success('Driver onboarding successful! Awaiting approval.')
             navigate('/app/onboarding')
-        } catch (err: any) {
-            toast.error(err.response?.data?.error?.message || 'Onboarding failed')
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err))
         } finally {
             setLoading(false)
         }
     }
 
-    const handleChange = (path: string, value: any) => {
-        const keys = path.split('.')
-        const newFormData = { ...formData }
-        let current = newFormData
-        for (let i = 0; i < keys.length - 1; i++) {
-            current = current[keys[i]]
-        }
-        current[keys[keys.length - 1]] = value
-        setFormData(newFormData)
+    const handleChange = (path: string, value: string | number | boolean) => {
+        const [key, child] = path.split('.')
+        setFormData(previous => {
+            if (!child) return { ...previous, [key]: value }
+            const group = previous[key as keyof typeof previous]
+            return { ...previous, [key]: { ...(typeof group === 'object' && group !== null ? group : {}), [child]: value } }
+        })
     }
 
     return (
@@ -124,7 +126,7 @@ export default function DriverOnboarding() {
                             <InputField
                                 label="Full Legal Name"
                                 value={formData.name}
-                                onChange={(v: any) => handleChange('name', v)}
+                                onChange={(v: string | number) => handleChange('name', v)}
                                 placeholder="As per Aadhaar"
                                 required
                             />
@@ -132,25 +134,25 @@ export default function DriverOnboarding() {
                                 label="Email Address"
                                 type="email"
                                 value={formData.email}
-                                onChange={(v: any) => handleChange('email', v)}
+                                onChange={(v: string | number) => handleChange('email', v)}
                                 placeholder="name@company.com"
                                 required
                             />
                             <InputField
                                 label="Primary Contact"
                                 value={formData.phone}
-                                onChange={(v: any) => handleChange('phone', v)}
+                                onChange={(v: string | number) => handleChange('phone', v)}
                                 placeholder="+91..."
                                 required
                             />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-                            <InputField label="Date of Birth" type="date" value={formData.dob ? new Date(formData.dob).toISOString().split('T')[0] : ''} onChange={(v: any) => handleChange('dob', v)} />
+                            <InputField label="Date of Birth" type="date" value={formData.dob ? new Date(formData.dob).toISOString().split('T')[0] : ''} onChange={(v: string | number) => handleChange('dob', v)} />
                             <div className="space-y-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Gender</label>
                                 <select
                                     value={formData.gender}
-                                    onChange={(e: any) => handleChange('gender', e.target.value)}
+                                    onChange={(e) => handleChange('gender', e.target.value)}
                                     className="input-glass"
                                 >
                                     <option value="MALE">Male</option>
@@ -158,25 +160,25 @@ export default function DriverOnboarding() {
                                     <option value="OTHER">Other</option>
                                 </select>
                             </div>
-                            <InputField label="Resident Address" value={formData.address} onChange={(v: any) => handleChange('address', v)} placeholder="Full street address" />
+                            <InputField label="Resident Address" value={formData.address} onChange={(v: string | number) => handleChange('address', v)} placeholder="Full street address" />
                         </div>
                     </Section>
 
                     <Section title="Statutory Compliance" icon={Shield}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <InputField label="Aadhaar ID" value={formData.aadhaarNumber} onChange={(v: any) => handleChange('aadhaarNumber', v)} placeholder="0000 0000 0000" />
-                            <InputField label="PAN Identifier" value={formData.panNumber} onChange={(v: any) => handleChange('panNumber', v)} placeholder="ABCDE1234F" />
+                            <InputField label="Aadhaar ID" value={formData.aadhaarNumber} onChange={(v: string | number) => handleChange('aadhaarNumber', v)} placeholder="0000 0000 0000" />
+                            <InputField label="PAN Identifier" value={formData.panNumber} onChange={(v: string | number) => handleChange('panNumber', v)} placeholder="ABCDE1234F" />
                         </div>
                     </Section>
 
                     <Section title="Driving Credentials" icon={FileText}>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputField label="License Number" value={formData.licenseNumber} onChange={(v: any) => handleChange('licenseNumber', v)} placeholder="DL-..." />
+                            <InputField label="License Number" value={formData.licenseNumber} onChange={(v: string | number) => handleChange('licenseNumber', v)} placeholder="DL-..." />
                             <div className="space-y-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">License Category</label>
                                 <select
                                     value={formData.licenseType}
-                                    onChange={(e: any) => handleChange('licenseType', e.target.value)}
+                                    onChange={(e) => handleChange('licenseType', e.target.value)}
                                     className="input-glass"
                                 >
                                     <option value="LMV">LMV (Light Motor)</option>
@@ -185,12 +187,12 @@ export default function DriverOnboarding() {
                                     <option value="TRANS">Transport</option>
                                 </select>
                             </div>
-                            <InputField label="License Expiry" type="date" value={formData.licenseExpiryDate ? new Date(formData.licenseExpiryDate).toISOString().split('T')[0] : ''} onChange={(v: any) => handleChange('licenseExpiryDate', v)} />
+                            <InputField label="License Expiry" type="date" value={formData.licenseExpiryDate ? new Date(formData.licenseExpiryDate).toISOString().split('T')[0] : ''} onChange={(v: string | number) => handleChange('licenseExpiryDate', v)} />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-                            <InputField label="Internal Emp ID" value={formData.employmentId} onChange={(v: any) => handleChange('employmentId', v)} />
-                            <InputField label="Experience (Years)" type="number" value={formData.yearsOfExperience} onChange={(v: any) => handleChange('yearsOfExperience', v)} />
-                            <InputField label="Joining Date" type="date" value={formData.joiningDate ? new Date(formData.joiningDate).toISOString().split('T')[0] : ''} onChange={(v: any) => handleChange('joiningDate', v)} />
+                            <InputField label="Internal Emp ID" value={formData.employmentId} onChange={(v: string | number) => handleChange('employmentId', v)} />
+                            <InputField label="Experience (Years)" type="number" value={formData.yearsOfExperience} onChange={(v: string | number) => handleChange('yearsOfExperience', v)} />
+                            <InputField label="Joining Date" type="date" value={formData.joiningDate ? new Date(formData.joiningDate).toISOString().split('T')[0] : ''} onChange={(v: string | number) => handleChange('joiningDate', v)} />
                         </div>
                     </Section>
 
@@ -200,16 +202,16 @@ export default function DriverOnboarding() {
                                 <h4 className="text-xs font-black uppercase tracking-widest text-blue-600 flex items-center gap-2">
                                     Emergency Contact
                                 </h4>
-                                <InputField label="Contact Name" value={formData.emergencyContact.name} onChange={(v: any) => handleChange('emergencyContact.name', v)} />
-                                <InputField label="Contact Phone" value={formData.emergencyContact.phone} onChange={(v: any) => handleChange('emergencyContact.phone', v)} />
+                                <InputField label="Contact Name" value={formData.emergencyContact.name} onChange={(v: string | number) => handleChange('emergencyContact.name', v)} />
+                                <InputField label="Contact Phone" value={formData.emergencyContact.phone} onChange={(v: string | number) => handleChange('emergencyContact.phone', v)} />
                             </div>
                             <div className="glass-card bg-slate-50 dark:bg-white/5 border-none p-6 space-y-4">
                                 <h4 className="text-xs font-black uppercase tracking-widest text-emerald-600 flex items-center gap-2">
                                     Bank Settlement Account
                                 </h4>
-                                <InputField label="Account Number" value={formData.bankDetails.accountNumber} onChange={(v: any) => handleChange('bankDetails.accountNumber', v)} />
-                                <InputField label="IFSC Code" value={formData.bankDetails.ifscCode} onChange={(v: any) => handleChange('bankDetails.ifscCode', v)} />
-                                <InputField label="Bank Name" value={formData.bankDetails.bankName} onChange={(v: any) => handleChange('bankDetails.bankName', v)} />
+                                <InputField label="Account Number" value={formData.bankDetails.accountNumber} onChange={(v: string | number) => handleChange('bankDetails.accountNumber', v)} />
+                                <InputField label="IFSC Code" value={formData.bankDetails.ifscCode} onChange={(v: string | number) => handleChange('bankDetails.ifscCode', v)} />
+                                <InputField label="Bank Name" value={formData.bankDetails.bankName} onChange={(v: string | number) => handleChange('bankDetails.bankName', v)} />
                             </div>
                         </div>
                     </Section>
@@ -241,7 +243,7 @@ export default function DriverOnboarding() {
     )
 }
 
-function Section({ title, icon: Icon, children }: any) {
+function Section({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
     return (
         <div className="space-y-6">
             <div className="flex items-center gap-3 pb-2 border-b-2 border-slate-50 dark:border-white/5">
@@ -255,7 +257,7 @@ function Section({ title, icon: Icon, children }: any) {
     )
 }
 
-function InputField({ label, type = 'text', value, onChange, placeholder, required }: { label: string, type?: string, value: any, onChange: (v: any) => void, placeholder?: string, required?: boolean }) {
+function InputField({ label, type = 'text', value, onChange, placeholder, required }: { label: string, type?: string, value: string | number, onChange: (v: string | number) => void, placeholder?: string, required?: boolean }) {
     return (
         <div className="space-y-2">
             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">{label} {required && '*'}</label>

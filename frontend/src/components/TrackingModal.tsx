@@ -1,3 +1,4 @@
+import type { ShipmentEvent } from '../types'
 import { useLiveShipmentLocation } from '../hooks/useLiveShipmentLocation';
 import { Fragment, useState } from 'react';
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
@@ -172,10 +173,10 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
 
                                                         const milestones = [
                                                             { key: 'CREATED', label: 'Order Created', icon: Circle, date: data.shipment.createdAt },
-                                                            { key: 'ASSIGNED', label: 'Rider Assigned', icon: ShieldCheck, date: data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_ASSIGNED')?.createdAt },
-                                                            { key: 'PICKED_UP', label: 'Package Picked Up', icon: MapPin, date: data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_PICKED_UP' || e.type === 'MARK_LOADED')?.createdAt },
-                                                            { key: 'IN_TRANSIT', label: 'In Transit', icon: Truck, date: data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_DISPATCHED')?.createdAt },
-                                                            { key: 'DELIVERED', label: 'Delivered', icon: CheckCircle2, date: data.shipment.status === 'DELIVERED' ? data.recentEvents?.find((e: any) => e.type === 'SHIPMENT_DELIVERED')?.createdAt : null },
+                                                            { key: 'ASSIGNED', label: 'Rider Assigned', icon: ShieldCheck, date: data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_ASSIGNED')?.createdAt },
+                                                            { key: 'PICKED_UP', label: 'Package Picked Up', icon: MapPin, date: data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_PICKED_UP' || e.type === 'MARK_LOADED')?.createdAt },
+                                                            { key: 'IN_TRANSIT', label: 'In Transit', icon: Truck, date: data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_DISPATCHED')?.createdAt },
+                                                            { key: 'DELIVERED', label: 'Delivered', icon: CheckCircle2, date: data.shipment.status === 'DELIVERED' ? data.recentEvents?.find((e: ShipmentEvent) => e.type === 'SHIPMENT_DELIVERED')?.createdAt : null },
                                                         ];
 
                                                         return (
@@ -263,7 +264,7 @@ export default function TrackingModal({ shipmentId, onClose }: TrackingModalProp
                                                                         const isCurrent = data.shipment.status === m.key ||
                                                                             (m.key === 'IN_TRANSIT' && ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DISPATCHED'].includes(data.shipment.status)) ||
                                                                             (m.key === 'PICKED_UP' && data.shipment.status === 'PICKED_UP');
-                                                                        const relatedEvent = data.recentEvents?.find((e: any) =>
+                                                                        const relatedEvent = data.recentEvents?.find((e: ShipmentEvent) =>
                                                                             e.type === `SHIPMENT_${m.key}` ||
                                                                             (m.key === 'PICKED_UP' && (e.type === 'SHIPMENT_PICKED_UP' || e.type === 'MARK_LOADED')) ||
                                                                             (m.key === 'IN_TRANSIT' && e.type === 'SHIPMENT_DISPATCHED') ||
