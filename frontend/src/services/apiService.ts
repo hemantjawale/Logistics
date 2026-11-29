@@ -64,8 +64,8 @@ export const shipmentApi = {
     return response.data;
   },
 
-  start: async (id: string, otp: string): Promise<{ shipment: Shipment }> => {
-    const response = await api.post(`/shipments/${id}/start`, { otp });
+  start: async (id: string): Promise<{ shipment: Shipment }> => {
+    const response = await api.post(`/shipments/${id}/start`, {});
     return response.data;
   },
 

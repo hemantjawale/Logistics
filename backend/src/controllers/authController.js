@@ -25,7 +25,6 @@ const forgotPasswordSchema = z.object({
 
 const resetPasswordSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
-  otp: z.string().min(4).max(8),
   newPassword: z.string().min(6),
 })
 
