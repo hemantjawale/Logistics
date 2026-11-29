@@ -69,7 +69,7 @@ export default function HandoverManagement() {
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-black text-slate-900 dark:text-white">Digital Cargo Handovers</h1>
-        <p className="text-xs text-slate-500">Dual-organization verification, OTP/QR confirmation, and chain-of-custody transfers</p>
+        <p className="text-xs text-slate-500">Dual-organization verification, QR/digital signature confirmation, and chain-of-custody transfers</p>
       </div>
 
       <div className="space-y-4">
@@ -99,7 +99,7 @@ export default function HandoverManagement() {
 
             <div className="text-xs text-slate-500">
               Location: {h.handoverLocation?.name || 'TBD'} • Packages: {h.expectedPackageCount ?? '-'} • Method: {h.verificationMethod}
-              {h.verificationCode && !h.receiverConfirmed && ` • Demo OTP: ${h.verificationCode}`}
+              {h.verificationCode && !h.receiverConfirmed && ` • QR Token: ${h.verificationCode}`}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -115,11 +115,11 @@ export default function HandoverManagement() {
 
               {h.senderConfirmed && !h.receiverConfirmed && h.status !== 'DISPUTED' && (
                 <>
-                  {(h.verificationMethod === 'OTP' || h.verificationMethod === 'QR') && (
+                  {h.verificationMethod === 'QR' && (
                     <input
                       value={otpInputs[h._id] || ''}
                       onChange={(e) => setOtpInputs({ ...otpInputs, [h._id]: e.target.value })}
-                      placeholder="Enter OTP / QR code"
+                      placeholder="Enter QR verification token"
                       className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs border border-slate-200 dark:border-white/10"
                     />
                   )}

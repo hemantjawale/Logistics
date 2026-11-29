@@ -118,11 +118,11 @@ const shipmentHandoverSchema = new mongoose.Schema(
     receiverConfirmedAt: { type: Date },
     receiverConfirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
-    // OTP / QR verification
+    // QR / Digital Signature verification
     verificationMethod: {
       type: String,
-      enum: ['OTP', 'QR', 'DIGITAL_SIGNATURE', 'NONE'],
-      default: 'NONE',
+      enum: ['QR', 'DIGITAL_SIGNATURE', 'NONE'],
+      default: 'QR',
     },
     verificationCode: { type: String }, // OTP or QR data
     verificationCodeExpiresAt: { type: Date },

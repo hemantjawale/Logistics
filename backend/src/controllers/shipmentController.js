@@ -9,7 +9,7 @@ import { ShipmentEvent } from '../models/ShipmentEvent.js'
 import { User } from '../models/User.js'
 import { assignShipment as assignShipmentSvc } from '../services/shipmentService.js'
 import { audit } from '../services/auditService.js'
-import { createNotification, createShipmentNotification, sendSMS } from '../services/notificationService.js'
+import { createNotification, createShipmentNotification } from '../services/notificationService.js'
 import { generateShipmentPdf } from '../services/pdfService.js'
 import { estimateEta, haversineKm } from '../utils/geo.js'
 import { ensureIssuedInvoiceForShipment } from '../services/billingService.js'
@@ -1518,28 +1518,18 @@ export async function requestShipmentOtp(req, res) {
       ? (shipment.customerId ? 'Customer' : 'Consignor')
       : (shipment.consignee?.name || 'Receiver');
 
-    // Securely transmit the OTP
+    // Securely transmit the verification code via email & in-app notification
     let transmissionStatus = false;
+    const customer = shipment.customerId ? await User.findById(shipment.customerId) : null;
     if (type === 'START') {
-      // 1. Send to Consignor (Customer) Email
-      const customer = await User.findById(shipment.customerId);
-      if (customer) {
-        if (customer.email) {
-          await sendOtpEmail(customer.email, otp, 'SHIPMENT_START');
-          transmissionStatus = true;
-        }
-        if (customer.phone) {
-          const body = `Your pickup verification code for Shipment ${shipment.referenceId} is ${otp}. Share this ONLY with the driver at pickup time.`;
-          const ok = await sendSMS(customer.phone, body);
-          if (ok) transmissionStatus = true;
-        }
+      if (customer?.email) {
+        await sendOtpEmail(customer.email, otp, 'SHIPMENT_START');
+        transmissionStatus = true;
       }
     } else if (type === 'COMPLETE') {
-      // 2. Send to Consignee Phone via Twilio
-      const body = `Your delivery confirmation code for Shipment ${shipment.referenceId} is ${otp}. Please share this with the driver only at the time of delivery.`;
-      const contact = shipment.consignee?.contact;
-      if (contact) {
-        transmissionStatus = await sendSMS(contact, body);
+      if (customer?.email) {
+        await sendOtpEmail(customer.email, otp, 'SHIPMENT_COMPLETE');
+        transmissionStatus = true;
       }
     }
 

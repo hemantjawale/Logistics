@@ -40,13 +40,11 @@ export async function scheduleHandover({ shipmentId, actorId, organizationId, da
     throw Object.assign(new Error('sendingOrgId and receivingOrgId are required'), { statusCode: 400 })
   }
 
-  const verificationMethod = data.verificationMethod || 'OTP'
+  const verificationMethod = data.verificationMethod || 'QR'
   const verificationCode =
-    verificationMethod === 'OTP'
-      ? String(Math.floor(100000 + Math.random() * 900000))
-      : verificationMethod === 'QR'
-        ? crypto.randomBytes(12).toString('hex')
-        : undefined
+    verificationMethod === 'QR'
+      ? crypto.randomBytes(12).toString('hex')
+      : undefined
 
   const handover = await ShipmentHandover.create({
     shipmentId,
@@ -176,7 +174,7 @@ export async function confirmHandoverReceiver({
     throw Object.assign(new Error('Sender must confirm handover before receiver can accept'), { statusCode: 400 })
   }
 
-  if (handover.verificationMethod === 'OTP' || handover.verificationMethod === 'QR') {
+  if (handover.verificationMethod === 'QR') {
     if (handover.verificationCode && verificationCode && handover.verificationCode !== verificationCode) {
       throw Object.assign(new Error('Invalid handover verification code'), { statusCode: 400 })
     }

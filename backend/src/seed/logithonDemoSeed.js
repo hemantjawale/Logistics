@@ -586,8 +586,8 @@ export async function seedLogithonDemo() {
     scheduledAt: new Date(now + 1 * hour),
     expectedPackageCount: 420,
     expectedWeight: 18500,
-    verificationMethod: 'OTP',
-    verificationCode: '482910',
+    verificationMethod: 'QR',
+    verificationCode: 'QR-JNPA-482910',
     status: 'AWAITING_SENDER_CONFIRMATION',
   })
 

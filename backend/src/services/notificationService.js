@@ -214,21 +214,3 @@ export async function createPredictiveNotifications(shipment) {
 
   return notifications;
 }
-
-import { sendOtpSms } from './twilioService.js'
-
-export async function sendSMS(to, body) {
-  try {
-    console.log(`[SMS GATEWAY] Sending SMS to ${to}`);
-    await sendOtpSms({ to, body });
-    return true;
-  } catch (err) {
-    console.error('[SMS GATEWAY] Twilio send failed:', err.message);
-    // Placeholder log for demo if Twilio fails
-    console.log('================================================================');
-    console.log(`[SMS FALLBACK] To: ${to}`);
-    console.log(`[SMS CONTENT] ${body}`);
-    console.log('================================================================');
-    return false;
-  }
-}
