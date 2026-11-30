@@ -32,7 +32,7 @@ export default function LiveShipmentTracker({ shipment, locations, liveLocation,
     ];
 
     const content = (
-        <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-white/5 w-full">
+        <div className={`flex flex-col ${isDialog ? 'h-full' : ''} bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-white/5 w-full`}>
             {/* Header */}
             <div className="p-4 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-white/5 flex items-center justify-between shadow-sm z-10">
                 <div>
@@ -56,8 +56,8 @@ export default function LiveShipmentTracker({ shipment, locations, liveLocation,
                 )}
             </div>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-6">
+            {/* Body */}
+            <div className={`${isDialog ? 'flex-1 overflow-y-auto' : ''} p-4 space-y-6`}>
 
                 {/* Map Section */}
                 <div className="h-[500px] w-full rounded-2xl overflow-hidden glass-card p-0 shadow-lg border-0 shrink-0 relative">

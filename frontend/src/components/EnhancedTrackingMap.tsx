@@ -39,6 +39,7 @@ interface EnhancedTrackingMapProps {
   shipment: Shipment;
   locations: LocationPing[];
   liveLocation?: { lat: number; lng: number } | null;
+  heightClass?: string;
 }
 
 function MapUpdater({ center, bounds, fitRequest, follow }: { center: [number, number] | null; bounds: L.LatLngBounds; fitRequest: number; follow: boolean }) {
@@ -59,7 +60,7 @@ function MapUpdater({ center, bounds, fitRequest, follow }: { center: [number, n
   return null;
 }
 
-export default function EnhancedTrackingMap({ shipment, locations, liveLocation }: EnhancedTrackingMapProps) {
+export default function EnhancedTrackingMap({ shipment, locations, liveLocation, heightClass = 'h-[500px]' }: EnhancedTrackingMapProps) {
   const [fitRequest, setFitRequest] = useState(0);
   const [followMode, setFollowMode] = useState(true);
   const [mapType, setMapType] = useState<'light' | 'dark' | 'satellite'>('light');
@@ -89,7 +90,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation 
   historyCoords.forEach(c => bounds.extend(c));
 
   const content = (
-    <div className={`glass-card overflow-hidden p-0 relative border-none shadow-2xl rounded-3xl group transition-all duration-300 ${isExpanded ? 'fixed inset-4 z-[2000] h-[calc(100vh-2rem)]' : 'h-[500px]'}`}>
+    <div className={`glass-card overflow-hidden p-0 relative border-none shadow-2xl rounded-3xl group transition-all duration-300 ${isExpanded ? 'fixed inset-4 z-[2000] h-[calc(100vh-2rem)]' : heightClass}`}>
 
       {/* Expanded Backdrop for Blur Effect if needed */}
       {isExpanded && <div className="absolute inset-0 z-[-1] bg-slate-900/50 backdrop-blur-sm" />}

@@ -708,7 +708,7 @@ export default function ShipmentDetail() {
           </div>
 
           {/* Unified Live Tracking View */}
-          <div className="h-[800px] rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-white/10">
+          <div className="rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-white/10">
             <LiveShipmentTracker
               shipment={shipment}
               locations={shipmentData.locations || []}

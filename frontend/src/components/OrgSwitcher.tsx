@@ -15,13 +15,13 @@ export function OrgSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+        className="h-10 flex items-center gap-2 px-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors shrink-0"
       >
         <Building2 className="h-4 w-4 text-indigo-500 shrink-0" />
-        <span className="max-w-[140px] truncate">
+        <span className="max-w-[130px] truncate hidden sm:inline">
           {activeOrganization?.organization.name || 'Select Organization'}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+        <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
       </button>
 
       {open && (

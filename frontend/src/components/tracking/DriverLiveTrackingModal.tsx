@@ -99,6 +99,7 @@ export default function DriverLiveTrackingModal({ shipmentId, onClose }: DriverL
                                                 shipment={data.shipment}
                                                 locations={data.locations || []}
                                                 liveLocation={liveLocation || data.currentLocation}
+                                                heightClass="h-full min-h-[420px] rounded-none"
                                             />
 
                                             {/* Bottom Navigation Stats */}

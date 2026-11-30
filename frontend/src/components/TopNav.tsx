@@ -95,13 +95,13 @@ export function TopNav({ onOpenMenu, onToggleSidebar, onMouseEnterSidebar, onMou
           </Link>
         </div>
 
-        {/* Center: Search Bar (Centered) */}
-        <div className="absolute left-1/2 -translate-x-1/2 hidden md:block w-full max-w-md z-10">
+        {/* Center: Search Bar */}
+        <div className="hidden md:block flex-1 max-w-md mx-4">
           <GlobalSearch />
         </div>
 
         {/* Right Side Actions Section */}
-        <div className="flex items-center gap-2 sm:gap-3 z-20">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             onClick={() => setIsMobileSearchOpen(true)}
             className="md:hidden h-10 w-10 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100/50 dark:text-slate-400 dark:hover:bg-slate-800"
