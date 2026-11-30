@@ -236,13 +236,14 @@ export default function CustomerCreateShipment() {
             return
         }
 
-        if (!window.Razorpay || !import.meta.env.VITE_RAZORPAY_KEY_ID) {
+        const razorpayKey = (razorpayOrder as RazorpayOrder & { keyId?: string }).keyId || import.meta.env.VITE_RAZORPAY_KEY_ID
+        if (!window.Razorpay || !razorpayKey) {
             toast.error('Payment gateway is unavailable. Please contact support or try again later.')
             return
         }
 
         const options = {
-            key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+            key: razorpayKey,
             amount: razorpayOrder.amount * 100,
             currency: razorpayOrder.currency,
             name: 'JSHS Logistics',

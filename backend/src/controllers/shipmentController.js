@@ -192,8 +192,8 @@ export async function estimateShipment(req, res) {
   // ETA Engine (Workflow 6.3)
   // ETA = distance / avg_speed + buffer
   const avg_speed = 40; // 40 km/h
-  const travel_hours = distanceKm / avg_speed;
-  const buffer = data.delivery_type === 'express' ? 1 : 4; // Express gets 1h buffer, standard gets 4h
+  let travel_hours = distanceKm / avg_speed;
+  let buffer = data.delivery_type === 'express' ? 1 : 4; // Express gets 1h buffer, standard gets 4h
   // Remote Area Check (Workflow 10 Case 2)
   const isRemote = distanceKm > 500; // Simplified heuristic for remote
   if (isRemote) {

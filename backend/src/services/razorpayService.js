@@ -43,6 +43,7 @@ export async function createShipmentOrder({ shipmentId, actualAmount, chargedAmo
 
         return {
             orderId: order.id,
+            keyId: env.RAZORPAY_KEY_ID,
             amount: chargedAmount,
             actualAmount: actualAmount,
             currency: order.currency,
