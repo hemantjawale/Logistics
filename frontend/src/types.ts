@@ -201,7 +201,6 @@ export type User = {
   employmentId?: string
   joiningDate?: string
   bgVerificationStatus?: 'PENDING' | 'VERIFIED' | 'FAILED'
-  otpVerified?: boolean
   licenseNumber?: string
   licenseType?: string
   licenseIssueDate?: string

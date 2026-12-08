@@ -4,20 +4,29 @@ import { Send, Pin, CheckSquare, ShieldCheck, Activity, Plus, Search } from 'luc
 import { api } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
 import toast from 'react-hot-toast'
+import { isAxiosError } from 'axios'
+type NamedRef = { _id: string; name: string }
+type Message = { _id: string; content: string; createdAt: string; senderUserId?: NamedRef; senderOrgId?: NamedRef; isPinned: boolean }
+type Task = { _id: string; title: string; priority: string; status: string; isBlocking: boolean; deadline?: string; assignedToOrgId?: NamedRef; assignedToUserId?: NamedRef; dependsOnTaskIds: { _id: string; title: string; status: string }[] }
+type Approval = { _id: string; title: string; approvalType: string; status: string; requestedByOrgId?: NamedRef; requestedByUserId?: NamedRef }
+type ActivityEvent = { _id: string; type: string; description: string; createdAt: string }
+const errorMessage = (err: unknown) => isAxiosError(err) ? err.response?.data?.error?.message || err.message : err instanceof Error ? err.message : 'Request failed'
 
 export default function CollaborationRoom() {
   const { id: shipmentId } = useParams<{ id: string }>()
   const { socket, user } = useAuth()
   const [activeTab, setActiveTab] = useState<'chat' | 'tasks' | 'approvals' | 'activity'>('chat')
-  const [messages, setMessages] = useState<any[]>([])
-  const [tasks, setTasks] = useState<any[]>([])
-  const [approvals, setApprovals] = useState<any[]>([])
-  const [activity, setActivity] = useState<any[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [approvals, setApprovals] = useState<Approval[]>([])
+  const [activity, setActivity] = useState<ActivityEvent[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [taskView, setTaskView] = useState<'list' | 'kanban'>('list')
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [newTaskPriority, setNewTaskPriority] = useState('MEDIUM')
+  const [dependencyIds, setDependencyIds] = useState<string[]>([])
+  const [deadline, setDeadline] = useState('')
 
   const loadAll = useCallback(async () => {
     if (!shipmentId) return
@@ -32,28 +41,29 @@ export default function CollaborationRoom() {
       setTasks(tRes.data.tasks || [])
       setApprovals(aRes.data.approvals || [])
       setActivity(actRes.data.events || [])
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to load collaboration workspace')
+    } catch (err) {
+      toast.error(errorMessage(err) || 'Failed to load collaboration workspace')
     }
   }, [shipmentId, searchQuery])
 
   useEffect(() => {
-    loadAll()
+    void Promise.resolve().then(loadAll)
   }, [loadAll])
 
   useEffect(() => {
     if (!socket || !shipmentId) return
     socket.emit('join:shipment', { shipmentId })
 
-    const onMsg = (payload: any) => {
+    const onMsg = (payload: { shipmentId: string; message?: Message }) => {
       if (payload.shipmentId === shipmentId && payload.message) {
-        setMessages((prev) => [...prev, payload.message])
+        const message = payload.message
+        setMessages(prev => prev.some(m => m._id === message._id) ? prev : [...prev, message])
       }
     }
-    const onTask = (payload: any) => {
+    const onTask = (payload: { shipmentId: string }) => {
       if (payload.shipmentId === shipmentId) loadAll()
     }
-    const onApproval = (payload: any) => {
+    const onApproval = (payload: { shipmentId: string }) => {
       if (payload.shipmentId === shipmentId) loadAll()
     }
 
@@ -75,8 +85,8 @@ export default function CollaborationRoom() {
     try {
       await api.post(`/collaboration/${shipmentId}/messages`, { content: newMessage })
       setNewMessage('')
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send message')
+    } catch (err) {
+      toast.error(errorMessage(err) || 'Failed to send message')
     }
   }
 
@@ -84,8 +94,8 @@ export default function CollaborationRoom() {
     try {
       await api.patch(`/collaboration/${shipmentId}/messages/${messageId}/pin`)
       loadAll()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to pin message')
+    } catch (err) {
+      toast.error(errorMessage(err) || 'Failed to pin message')
     }
   }
 
@@ -96,12 +106,16 @@ export default function CollaborationRoom() {
       await api.post(`/collaboration/${shipmentId}/tasks`, {
         title: newTaskTitle,
         priority: newTaskPriority,
+        dependsOnTaskIds: dependencyIds,
+        deadline: deadline ? new Date(deadline).toISOString() : undefined,
       })
       setNewTaskTitle('')
+      setDependencyIds([])
+      setDeadline('')
       toast.success('Task created')
       loadAll()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to create task')
+    } catch (err) {
+      toast.error(errorMessage(err) || 'Failed to create task')
     }
   }
 
@@ -110,8 +124,8 @@ export default function CollaborationRoom() {
       await api.patch(`/collaboration/${shipmentId}/tasks/${taskId}/status`, { status })
       toast.success(`Task marked ${status}`)
       loadAll()
-    } catch (err: any) {
-      toast.error(err.message || 'Cannot update task')
+    } catch (err) {
+      toast.error(errorMessage(err) || 'Cannot update task')
     }
   }
 
@@ -125,12 +139,12 @@ export default function CollaborationRoom() {
       })
       toast.success(`Approval ${decision.toLowerCase()}`)
       loadAll()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to submit decision')
+    } catch (err) {
+      toast.error(errorMessage(err) || 'Failed to submit decision')
     }
   }
 
-  const kanbanCols = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED']
+  const kanbanCols = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_APPROVAL', 'OVERDUE', 'COMPLETED', 'REJECTED', 'CANCELLED']
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
@@ -161,7 +175,7 @@ export default function CollaborationRoom() {
             <button
               key={t.key}
               type="button"
-              onClick={() => setActiveTab(t.key as any)}
+              onClick={() => setActiveTab(t.key as typeof activeTab)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold ${
                 active
                   ? 'bg-indigo-600 text-white'
@@ -242,7 +256,7 @@ export default function CollaborationRoom() {
       {activeTab === 'tasks' && (
         <div className="space-y-4">
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <form onSubmit={handleCreateTask} className="flex flex-1 gap-2 w-full">
+            <form onSubmit={handleCreateTask} className="flex flex-1 flex-wrap gap-2 w-full">
               <input
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
@@ -259,6 +273,12 @@ export default function CollaborationRoom() {
                 <option value="HIGH">HIGH</option>
                 <option value="CRITICAL">CRITICAL</option>
               </select>
+              <label className="text-xs">Prerequisite tasks
+                <select multiple aria-label="Prerequisite tasks" value={dependencyIds} onChange={e => setDependencyIds(Array.from(e.target.selectedOptions, o => o.value))} className="block rounded border p-2 dark:bg-slate-800">
+                  {tasks.map(task => <option key={task._id} value={task._id}>{task.title} ({task.status})</option>)}
+                </select>
+              </label>
+              <label className="text-xs">Deadline<input aria-label="Task deadline" type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} className="block rounded border p-2 dark:bg-slate-800" /></label>
               <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1">
                 <Plus className="h-4 w-4" /> Add Task
               </button>
@@ -301,7 +321,7 @@ export default function CollaborationRoom() {
                     onChange={(e) => handleTaskStatus(t._id, e.target.value)}
                     className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-xs font-semibold"
                   >
-                    {['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_APPROVAL', 'COMPLETED', 'REJECTED', 'CANCELLED'].map((s) => (
+                    {kanbanCols.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
@@ -320,7 +340,7 @@ export default function CollaborationRoom() {
                         <div className="text-xs font-bold text-slate-900 dark:text-white">{t.title}</div>
                         <div className="flex items-center justify-between text-[10px] text-slate-500">
                           <span>{t.priority}</span>
-                          {col !== 'COMPLETED' && (
+                          {!['COMPLETED', 'CANCELLED', 'REJECTED'].includes(col) && (
                             <button
                               type="button"
                               onClick={() => handleTaskStatus(t._id, 'COMPLETED')}

@@ -48,7 +48,6 @@ import {
   acceptShipmentAssignment,
   rejectShipmentAssignment,
   cancelShipment,
-  requestShipmentOtp,
   automateJourneyPaperwork,
   pickupShipment,
 } from '../controllers/shipmentController.js'
@@ -85,7 +84,6 @@ shipmentRouter.post('/:id/verify-pod', requireRole('MANAGER'), asyncHandler(veri
 
 // Driver compliance and shipment start routes
 shipmentRouter.post('/:id/start', requireRole(['DRIVER', 'MANAGER']), asyncHandler(startShipment))
-shipmentRouter.post('/:id/request-otp', asyncHandler(requestShipmentOtp))
 
 
 shipmentRouter.get('/:id/locations', asyncHandler(listShipmentLocations))

@@ -17,3 +17,4 @@ handoverRouter.post(
 handoverRouter.patch('/:shipmentId/:handoverId/confirm-sender', requireShipmentAccess(), handoverCtrl.confirmSender)
 handoverRouter.patch('/:shipmentId/:handoverId/confirm-receiver', requireShipmentAccess(), handoverCtrl.confirmReceiver)
 handoverRouter.patch('/:shipmentId/:handoverId/dispute', requireShipmentAccess(), handoverCtrl.rejectOrDispute)
+handoverRouter.patch('/:shipmentId/:handoverId/resolve-dispute', requireShipmentAccess(), handoverCtrl.resolveDispute)

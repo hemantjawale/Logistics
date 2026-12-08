@@ -1,6 +1,8 @@
 # LogiTHON 2026 — Enterprise Logistics Operating System Deliverables
 
 **Branch:** `logithon-2026`  
+**Acceptance status:** See [current implementation progress](IMPLEMENTATION-PROGRESS.md). The matrix below records module presence; several modules still require permission and end-to-end acceptance work.
+
 **Core Principle:** *One Shipment. One Digital Identity. One Connected Ecosystem.*
 
 ---
@@ -10,15 +12,15 @@
 | Feature Area | Pre-LogiTHON Status | LogiTHON 2026 Status |
 |---|---|---|
 | Core JWT Auth, Domestic Shipments, Fleet, Driver Portal, GPS Pings, Razorpay, PDF Gen | Implemented | Preserved & backward-compatible |
-| Multi-Organization Architecture (`Organization`, `OrganizationMembership`, Org Switcher) | Placeholder (`LogisticsOrg`) | **Implemented** |
-| Organization-Level & Shipment-Level RBAC (`orgAuth.js`, `shipmentAuth.js`) | Missing | **Implemented** |
-| Digital Shipment Passport + Public QR Verification (`/verify/shipment/:referenceId`) | Missing | **Implemented** |
-| Shipment Collaboration Room (Real-time Socket.IO chat, Task List/Kanban, Dependencies, Approvals) | Missing | **Implemented** |
-| Multimodal Journey Builder (ROAD/RAIL/SEA/AIR legs, sequential dependencies) | Missing | **Implemented** |
-| Digital Handover Management & Chain of Custody (OTP/QR, Sender/Receiver confirm, Disputes) | Missing | **Implemented** |
-| Logistics Partner Marketplace, RFQs & Deterministic Ranking Engine | Missing | **Implemented** |
-| Unified Logistics Control Tower & Exception Management Center | Missing | **Implemented** |
-| Cascading Delay Management Engine (DAG topological sort, cutoff checks, auto-tasks) | Missing | **Implemented** |
+| Multi-Organization Architecture (`Organization`, `OrganizationMembership`, Org Switcher) | Placeholder (`LogisticsOrg`) | **Partial — core API/UI present; acceptance work remains** |
+| Organization-Level & Shipment-Level RBAC (`orgAuth.js`, `shipmentAuth.js`) | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Digital Shipment Passport + Public QR Verification (`/verify/shipment/:referenceId`) | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Shipment Collaboration Room (Real-time Socket.IO chat, Task List/Kanban, Dependencies, Approvals) | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Multimodal Journey Builder (ROAD/RAIL/SEA/AIR legs, sequential dependencies) | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Digital Handover Management & Chain of Custody (Authenticated sender/receiver acknowledgements, Disputes) | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Logistics Partner Marketplace, RFQs & Deterministic Ranking Engine | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Unified Logistics Control Tower & Exception Management Center | Missing | **Partial — core API/UI present; acceptance work remains** |
+| Cascading Delay Management Engine (DAG topological sort, cutoff checks, auto-tasks) | Missing | **Partial — core API/UI present; acceptance work remains** |
 | External Integration Readiness (ULIP, ICEGATE, PCS, Carrier Sandbox Adapters + Idempotent Events) | Missing | **Sandbox / Readiness Implemented** |
 
 ---
@@ -36,7 +38,7 @@
 - `/api/passport/:shipmentId` & `/api/passport/verify/:referenceId` — Full authorized passport & limited public QR verification
 - `/api/collaboration/:shipmentId/*` — Participants, messages, pins, tasks, task dependencies, approvals, activity feed, versioned documents
 - `/api/transport/:shipmentId/legs/*` — Create, update, assign, status transition, reorder, delete unstarted legs
-- `/api/handovers/*` — Schedule, sender confirm, receiver OTP/QR confirm, dispute/reject, org handovers
+- `/api/handovers/*` — Schedule, sender confirm, authenticated receiver acceptance, dispute/reject, org handovers
 - `/api/marketplace/*` — Partner discovery, partner profiles, RFQs, quotations, deterministic ranking comparison, acceptance, counter-offers
 - `/api/operations/*` — Control Tower overview, exceptions, `propagate-delay` (Cascading Delay Engine), sandbox integrations, idempotent `/events`
 

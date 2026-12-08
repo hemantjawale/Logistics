@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
-import { getOtpTemplate, getInvoiceTemplate } from '../utils/mailTemplates.js';
+import { getInvoiceTemplate } from '../utils/mailTemplates.js';
 
 // Create transporter lazily to ensure env is loaded
 let transporter = null;
@@ -30,7 +30,7 @@ function getTransporter() {
  * @param {string} html - Email body (HTML)
  * @param {Array} attachments - Array of attachment objects { filename, path }
  */
-export async function sendEmail({ to, subject, html, attachments = [] }) {
+export async function sendEmail({ to, subject, html, text, attachments = [] }) {
     try {
         const client = getTransporter();
         if (!client) return null;
@@ -40,6 +40,7 @@ export async function sendEmail({ to, subject, html, attachments = [] }) {
             to,
             subject,
             html,
+            text,
             attachments,
         });
 
@@ -66,16 +67,5 @@ export async function sendInvoiceEmail(customer, shipment, invoicePath, invoiceP
                 path: invoicePath,
             },
         ],
-    });
-}
-
-export async function sendOtpEmail(email, code, purpose) {
-    const subject = purpose === 'RESET_PASSWORD' ? 'Reset Your Password' : 'Verify Your Email';
-    const html = getOtpTemplate(code, purpose);
-
-    await sendEmail({
-        to: email,
-        subject,
-        html,
     });
 }

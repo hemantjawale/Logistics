@@ -59,20 +59,16 @@ export const shipmentApi = {
     return response.data;
   },
 
-  deliver: async (id: string, otp: string): Promise<{ shipment: Shipment }> => {
-    const response = await api.post(`/shipments/${id}/deliver`, { otp });
+  deliver: async (id: string): Promise<{ shipment: Shipment }> => {
+    const response = await api.post(`/shipments/${id}/deliver`, {});
     return response.data;
   },
 
-  start: async (id: string, otp: string): Promise<{ shipment: Shipment }> => {
-    const response = await api.post(`/shipments/${id}/start`, { otp });
+  start: async (id: string): Promise<{ shipment: Shipment }> => {
+    const response = await api.post(`/shipments/${id}/start`, {});
     return response.data;
   },
 
-  requestOtp: async (id: string, type: 'START' | 'COMPLETE'): Promise<{ ok: true; message: string }> => {
-    const response = await api.post(`/shipments/${id}/request-otp`, { type });
-    return response.data;
-  },
 
   assign: async (id: string, data: { driverId: string; vehicleId: string }): Promise<{ shipment: Shipment }> => {
     const response = await api.post(`/shipments/${id}/assign`, data);

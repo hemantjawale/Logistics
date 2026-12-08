@@ -53,7 +53,6 @@ const userSchema = new mongoose.Schema(
     employmentId: { type: String, unique: true, sparse: true },
     joiningDate: { type: Date, default: Date.now },
     bgVerificationStatus: { type: String, enum: ['PENDING', 'VERIFIED', 'FAILED'], default: 'PENDING' },
-    otpVerified: { type: Boolean, default: false },
 
     licenseNumber: { type: String, trim: true },
     licenseType: { type: String }, // LMV, HMV, etc.

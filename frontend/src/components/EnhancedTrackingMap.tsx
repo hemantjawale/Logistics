@@ -222,7 +222,7 @@ export default function EnhancedTrackingMap({ shipment, locations, liveLocation,
 
         {shipment.routeGeoJson ? (
           <>
-            <GeoJSON key={`route-${shipment._id}-${shipment.routeGeoJson?.coordinates?.length || 0}`} data={shipment.routeGeoJson} style={{ color: '#3b82f6', weight: 6, opacity: 0.55, lineCap: 'round' }} />
+            <GeoJSON key={`route-${shipment._id}-${JSON.stringify(shipment.routeGeoJson)}`} data={shipment.routeGeoJson} style={{ color: '#3b82f6', weight: 6, opacity: 0.55, lineCap: 'round' }} />
             <Polyline positions={[origin, destination]} color="#64748b" weight={2} opacity={0.2} dashArray="5, 10" />
           </>
         ) : (

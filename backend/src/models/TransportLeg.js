@@ -114,7 +114,6 @@ const transportLegSchema = new mongoose.Schema(
 
     // Handover
     handoverConditions: {
-      requireOtp: { type: Boolean, default: false },
       requirePhotos: { type: Boolean, default: false },
       requireDocumentCheck: { type: Boolean, default: true },
       requireQuantityVerification: { type: Boolean, default: true },

@@ -34,7 +34,6 @@ async function upsertDemoUser({ name, email, phone, role, driverApprovalStatus =
         driverApprovalStatus,
         onboardingStatus: 'VERIFIED',
         bgVerificationStatus: 'VERIFIED',
-        otpVerified: true,
         performanceRating: 4.8,
       },
     },

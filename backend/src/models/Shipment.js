@@ -170,10 +170,6 @@ const shipmentSchema = new mongoose.Schema(
       withdrawnAt: { type: Date }
     },
 
-    // OTP verification fields
-    deliveryStartOtp: { type: String },
-    deliveryCompleteOtp: { type: String },
-    otpGeneratedAt: { type: Date },
 
     // ======= LogiTHON 2026 — Multi-org & Digital Shipment Passport =======
     

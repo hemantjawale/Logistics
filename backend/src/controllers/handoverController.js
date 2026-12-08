@@ -1,5 +1,14 @@
 import * as handoverService from '../services/handoverService.js'
 
+export async function resolveDispute(req, res) {
+  const handover = await handoverService.resolveHandoverDispute({
+    shipmentId: req.params.shipmentId, handoverId: req.params.handoverId,
+    actorId: req.user._id, organizationId: req.activeOrganizationId,
+    resolution: req.body.resolution,
+  })
+  res.json({ handover })
+}
+
 export async function listShipmentHandovers(req, res) {
   const handovers = await handoverService.listHandoversForShipment(req.params.shipmentId)
   res.json({ handovers })
@@ -26,22 +35,22 @@ export async function scheduleHandover(req, res) {
 
 export async function confirmSender(req, res) {
   const handover = await handoverService.confirmHandoverSender({
+    ...req.body,
     shipmentId: req.params.shipmentId,
     handoverId: req.params.handoverId,
     actorId: req.user._id,
     organizationId: req.activeOrganizationId,
-    ...req.body,
   })
   res.json({ handover })
 }
 
 export async function confirmReceiver(req, res) {
   const handover = await handoverService.confirmHandoverReceiver({
+    ...req.body,
     shipmentId: req.params.shipmentId,
     handoverId: req.params.handoverId,
     actorId: req.user._id,
     organizationId: req.activeOrganizationId,
-    ...req.body,
   })
   res.json({ handover })
 }

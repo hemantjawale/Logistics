@@ -121,11 +121,9 @@ const shipmentHandoverSchema = new mongoose.Schema(
     // QR / Digital Signature verification
     verificationMethod: {
       type: String,
-      enum: ['QR', 'DIGITAL_SIGNATURE', 'NONE'],
-      default: 'QR',
+      enum: ['AUTHENTICATED_ACKNOWLEDGEMENT', 'QR', 'DIGITAL_SIGNATURE', 'NONE'],
+      default: 'AUTHENTICATED_ACKNOWLEDGEMENT',
     },
-    verificationCode: { type: String }, // OTP or QR data
-    verificationCodeExpiresAt: { type: Date },
     verificationCompleted: { type: Boolean, default: false },
 
     // Status

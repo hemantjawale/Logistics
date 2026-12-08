@@ -23,6 +23,9 @@ export async function requireAuth(req, res, next) {
 
     // Resolve active organization context from header or user profile
     const headerOrgId = req.headers['x-organization-id']
+    if (headerOrgId && (typeof headerOrgId !== 'string' || !mongoose.isValidObjectId(headerOrgId))) {
+      return res.status(400).json({ error: { message: 'Invalid organization context' } })
+    }
     const candidateOrgId =
       headerOrgId && mongoose.isValidObjectId(headerOrgId)
         ? headerOrgId
@@ -41,6 +44,8 @@ export async function requireAuth(req, res, next) {
         req.activeOrganizationId = String(membership.organizationId._id)
         req.activeOrganization = membership.organizationId
         req.orgMembership = membership
+      } else if (headerOrgId) {
+        return res.status(403).json({ error: { message: 'Active membership required in the selected organization' } })
       }
     }
 

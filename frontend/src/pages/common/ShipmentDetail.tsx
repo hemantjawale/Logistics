@@ -218,7 +218,7 @@ export default function ShipmentDetail() {
   async function deliver() {
     if (!id) return
     try {
-      await shipmentApi.deliver(id, '')
+      await shipmentApi.deliver(id)
       alert('Delivery completed successfully!')
       await shipmentData.refetch()
     } catch (error) {
@@ -230,7 +230,7 @@ export default function ShipmentDetail() {
   async function startDelivery() {
     if (!id) return
     try {
-      await shipmentApi.start(id, '')
+      await shipmentApi.start(id)
       alert('Delivery started successfully!')
       await shipmentData.refetch()
     } catch (error) {

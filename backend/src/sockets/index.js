@@ -19,7 +19,7 @@ export function registerSocketHandlers(io) {
     } catch { next(new Error('Unauthorized')) }
   })
 
-  io.on('connection', async (socket) => {
+  io.on('connection', (socket) => {
     if (socket.data.role === 'MANAGER') socket.join('role:MANAGER')
     if (socket.data.role === 'ADMIN') socket.join('role:ADMIN')
     if (socket.data.userId) {
@@ -27,15 +27,16 @@ export function registerSocketHandlers(io) {
     }
 
     // Join active organization rooms for org-level notifications
-    try {
-      const memberships = await OrganizationMembership.find({
+    // Register listeners synchronously: clients can emit as soon as connected.
+    void OrganizationMembership.find({
         userId: socket.data.userId,
         status: 'ACTIVE',
-      }).select('organizationId').lean()
+      }).select('organizationId').lean().then(memberships => {
+      if (!socket.connected) return
       for (const m of memberships) {
         socket.join(`org:${String(m.organizationId)}`)
       }
-    } catch { /* non-fatal */ }
+    }).catch(() => { /* non-fatal */ })
 
     socket.on('join:shipment', async (payload, ack) => {
       try {
@@ -49,7 +50,7 @@ export function registerSocketHandlers(io) {
         const userId = socket.data.userId
         const isDirectAllowed =
           socket.data.role === 'ADMIN' ||
-          socket.data.role === 'MANAGER' ||
+          (socket.data.role === 'MANAGER' && !shipment.organizationId) ||
           String(shipment.customerId) === userId ||
           String(shipment.assignedDriverId) === userId ||
           String(shipment.createdBy) === userId

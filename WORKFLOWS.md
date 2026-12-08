@@ -67,3 +67,8 @@ flowchart TD
     J -- No --> L[Try Next Candidate]
     H -- No --> M[Alert Manager (Manual Intervention)]
 ```
+
+
+## Current collaboration increment
+
+See [implementation progress](IMPLEMENTATION-PROGRESS.md) for authenticated cargo handovers, task prerequisites, API changes, tested flows and the remaining document backlog. Run `npm test`, `npm -w backend run test:integration`, and `npm -w frontend run build`. Integration tests use a disposable database and disable outbound messages/payments. Handovers require a transaction-capable MongoDB deployment.

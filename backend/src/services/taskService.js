@@ -4,16 +4,27 @@ import { ShipmentEvent } from '../models/ShipmentEvent.js'
 import { audit } from './auditService.js'
 import { createNotification } from './notificationService.js'
 import { getIO } from '../sockets/io.js'
+import { z } from 'zod'
+import mongoose from 'mongoose'
+
+async function validateDependencies(shipmentId, ids = [], session = null) {
+  const parsed = z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(100).parse(ids)
+  const unique = [...new Set(parsed)]
+  if (await ShipmentTask.countDocuments({ shipmentId, _id: { $in: unique } }).session(session) !== unique.length) {
+    throw Object.assign(new Error('Dependencies must be existing tasks on this shipment'), { statusCode: 400 })
+  }
+  return unique
+}
 
 /**
  * Checks whether adding `dependsOnTaskIds` to `taskId` creates a cycle in the task dependency graph.
  */
-async function wouldCreateCycle(shipmentId, taskId, newDependsOnIds) {
+async function wouldCreateCycle(shipmentId, taskId, newDependsOnIds, session = null) {
   if (!newDependsOnIds || newDependsOnIds.length === 0) return false
   const targetStr = String(taskId)
   if (newDependsOnIds.map(String).includes(targetStr)) return true
 
-  const allTasks = await ShipmentTask.find({ shipmentId }).select('_id dependsOnTaskIds').lean()
+  const allTasks = await ShipmentTask.find({ shipmentId }).select('_id dependsOnTaskIds').session(session).lean()
   const adj = new Map()
   for (const t of allTasks) {
     adj.set(String(t._id), (t.dependsOnTaskIds || []).map(String))
@@ -67,6 +78,7 @@ export async function createShipmentTask({ shipmentId, actorId, organizationId, 
   if (!data?.title) throw Object.assign(new Error('Task title is required'), { statusCode: 400 })
 
   const initialStatus = data.assignedToUserId || data.assignedToOrgId ? 'ASSIGNED' : 'PENDING'
+  const dependencies = await validateDependencies(shipmentId, data.dependsOnTaskIds)
 
   const task = await ShipmentTask.create({
     shipmentId,
@@ -81,7 +93,7 @@ export async function createShipmentTask({ shipmentId, actorId, organizationId, 
     assignedToOrgId: data.assignedToOrgId,
     status: initialStatus,
     deadline: data.deadline,
-    dependsOnTaskIds: data.dependsOnTaskIds || [],
+    dependsOnTaskIds: dependencies,
     isBlocking: Boolean(data.isBlocking),
     requiresApproval: Boolean(data.requiresApproval),
     isSystemGenerated: Boolean(data.isSystemGenerated),
@@ -129,15 +141,27 @@ export async function createShipmentTask({ shipmentId, actorId, organizationId, 
 }
 
 export async function updateTaskDependencies({ shipmentId, taskId, dependsOnTaskIds, actorId, organizationId }) {
-  const task = await ShipmentTask.findOne({ _id: taskId, shipmentId })
-  if (!task) throw Object.assign(new Error('Task not found'), { statusCode: 404 })
-
-  if (await wouldCreateCycle(shipmentId, taskId, dependsOnTaskIds)) {
-    throw Object.assign(new Error('Circular task dependency detected'), { statusCode: 400 })
-  }
-
-  task.dependsOnTaskIds = dependsOnTaskIds
-  await task.save()
+  const task = await mongoose.connection.transaction(async session => {
+    // All dependency edits lock the same shipment so concurrent inverse edges
+    // cannot both pass the cycle check against an older graph snapshot.
+    const shipment = await Shipment.findByIdAndUpdate(shipmentId, { $inc: { __v: 1 } }, { session })
+    if (!shipment) throw Object.assign(new Error('Shipment not found'), { statusCode: 404 })
+    const task = await ShipmentTask.findOne({ _id: taskId, shipmentId }).session(session)
+    if (!task) throw Object.assign(new Error('Task not found'), { statusCode: 404 })
+  
+    dependsOnTaskIds = await validateDependencies(shipmentId, dependsOnTaskIds, session)
+    if (['IN_PROGRESS', 'AWAITING_APPROVAL', 'COMPLETED', 'CANCELLED'].includes(task.status)) {
+      throw Object.assign(new Error('Only unstarted tasks may change dependencies'), { statusCode: 409 })
+    }
+  
+    if (await wouldCreateCycle(shipmentId, taskId, dependsOnTaskIds, session)) {
+      throw Object.assign(new Error('Circular task dependency detected'), { statusCode: 400 })
+    }
+  
+    task.dependsOnTaskIds = dependsOnTaskIds
+    await task.save({ session })
+    return task
+  })
 
   await audit({
     actorId,
@@ -161,10 +185,14 @@ export async function updateShipmentTaskStatus({ shipmentId, taskId, actorId, or
 
   // Enforce prerequisite dependencies when moving to IN_PROGRESS or COMPLETED
   if (['IN_PROGRESS', 'COMPLETED'].includes(status) && task.dependsOnTaskIds?.length > 0) {
-    const incompleteDeps = await ShipmentTask.find({
+    const deps = await ShipmentTask.find({
+      shipmentId,
       _id: { $in: task.dependsOnTaskIds },
-      status: { $ne: 'COMPLETED' },
     }).select('title status').lean()
+    if (deps.length !== new Set(task.dependsOnTaskIds.map(String)).size) {
+      throw Object.assign(new Error('A prerequisite task is missing from this shipment'), { statusCode: 409 })
+    }
+    const incompleteDeps = deps.filter(dep => dep.status !== 'COMPLETED')
 
     if (incompleteDeps.length > 0) {
       throw Object.assign(

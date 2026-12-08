@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import { registerUser, loginUser } from '../services/authService.js'
 import { createLoginNotification } from '../services/notificationService.js'
-import { sendOtp, verifyOtp } from '../services/otpService.js'
+import { randomBytes, createHash } from 'node:crypto'
+import { PasswordResetToken } from '../models/PasswordResetToken.js'
+import { sendEmail } from '../services/emailService.js'
+import { env } from '../config/env.js'
 
 const registerSchema = z.object({
   name: z.string().min(1),
@@ -16,18 +19,12 @@ const loginSchema = z.object({
   password: z.string().min(1),
 })
 
-const sendOtpSchema = z.object({
-  email: z.string().email(),
-  purpose: z.enum(['REGISTER', 'RESET_PASSWORD']),
-})
-
 const forgotPasswordSchema = z.object({
   email: z.string().email(),
 })
 
 const resetPasswordSchema = z.object({
-  email: z.string().email(),
-  otp: z.string().min(4).max(8),
+  token: z.string().regex(/^[a-f0-9]{64}$/),
   newPassword: z.string().min(6),
 })
 
@@ -69,14 +66,6 @@ export async function login(req, res) {
   })
 }
 
-export async function sendOtpHandler(req, res) {
-  const { email, purpose } = sendOtpSchema.parse(req.body)
-
-  await sendOtp({ email, purpose })
-
-  res.json({ success: true })
-}
-
 export async function forgotPassword(req, res) {
   const { email } = forgotPasswordSchema.parse(req.body)
 
@@ -85,29 +74,23 @@ export async function forgotPassword(req, res) {
   const user = await User.findOne({ email: email.trim().toLowerCase() }).lean()
 
   if (user) {
-    await sendOtp({ email: user.email, purpose: 'RESET_PASSWORD' })
+    const token = randomBytes(32).toString('hex')
+    await PasswordResetToken.deleteMany({ userId: user._id })
+    await PasswordResetToken.create({ userId: user._id, tokenHash: createHash('sha256').update(token).digest('hex'), expiresAt: new Date(Date.now() + 30 * 60 * 1000) })
+    const url = new URL('/forgot-password', env.CORS_ORIGIN)
+    url.searchParams.set('token', token)
+    await sendEmail({ to: user.email, subject: 'Reset your password', text: 'Open this link to reset your password within 30 minutes: ' + url.href })
   }
 
   res.json({ success: true })
 }
 
 export async function resetPassword(req, res) {
-  const { email, otp, newPassword } = resetPasswordSchema.parse(req.body)
-
+  const { token, newPassword } = resetPasswordSchema.parse(req.body)
+  const record = await PasswordResetToken.findOneAndDelete({ tokenHash: createHash('sha256').update(token).digest('hex'), expiresAt: { $gt: new Date() } })
   const { User } = await import('../models/User.js')
-  const user = await User.findOne({ email: email.trim().toLowerCase() })
-  if (!user) {
-    return res.status(400).json({ error: { message: 'Invalid request' } })
-  }
-
-  const ok = await verifyOtp({
-    email: user.email,
-    purpose: 'RESET_PASSWORD',
-    code: otp
-  })
-  if (!ok) {
-    return res.status(400).json({ error: { message: 'Invalid or expired OTP' } })
-  }
+  const user = record && await User.findById(record.userId)
+  if (!user) return res.status(400).json({ error: { message: 'Invalid or expired reset link' } })
 
   const { hashPassword } = await import('../utils/password.js')
   user.passwordHash = await hashPassword(newPassword)
