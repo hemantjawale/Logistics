@@ -5,22 +5,26 @@ import { User, Truck } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { TopNav } from '../../components/TopNav'
 
+const SPLINE_EMBED_URL =
+  'https://my.spline.design/herobannerfortransportandlogisticscompanygmw2425-mQHfWwDLjYBnLJodEIo6JGZB/'
+
 export default function Landing() {
   const { user } = useAuth()
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-28 h-96 overflow-hidden opacity-20 dark:opacity-15">
-        <div className="absolute inset-x-0 bottom-12 border-b-2 border-dashed border-indigo-400" />
-        <div className="landing-vehicle absolute bottom-12 text-indigo-600 dark:text-cyan-400"><Truck size={100} strokeWidth={1.3} /></div>
+      {/* Full-Screen Spline 3D Background */}
+      <div aria-hidden="true" className="fixed inset-0 z-0">
+        <iframe
+          src={SPLINE_EMBED_URL}
+          className="h-full w-full border-0"
+          title="3D Transport & Logistics Background"
+          allowFullScreen
+        />
       </div>
 
-      {/* Readability overlays */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/70 via-white/30 to-white/70 dark:from-slate-950/70 dark:via-slate-950/30 dark:to-slate-950/70" />
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-48 -top-48 h-[520px] w-[520px] rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/20" />
-        <div className="absolute -right-48 -bottom-48 h-[520px] w-[520px] rounded-full bg-cyan-400/10 blur-3xl dark:bg-cyan-400/20" />
-      </div>
+      {/* Subtle readability overlay so hero text & cards remain crisp */}
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-r from-white/80 via-white/45 to-transparent dark:from-slate-950/80 dark:via-slate-950/45 dark:to-transparent" />
 
       <div className="relative z-20 mx-auto w-full max-w-6xl px-6 py-5">
         <TopNav />
@@ -28,16 +32,14 @@ export default function Landing() {
 
       <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-col justify-center px-6 pb-16 pt-6">
         <section className="flex max-w-2xl flex-col justify-center">
-
-
-          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight md:text-5xl">
-            The single platform to run
-            <span className="block bg-gradient-to-r from-indigo-600 via-slate-900 to-cyan-600 bg-clip-text text-transparent dark:from-indigo-200 dark:via-white dark:to-cyan-200">
+          <h1 className="mt-2 text-4xl font-semibold leading-[1.2] tracking-tight md:text-5xl md:leading-[1.18]">
+            <span className="block">The single platform to run</span>
+            <span className="mt-1 block bg-gradient-to-r from-indigo-600 via-slate-900 to-cyan-600 bg-clip-text pb-1.5 text-transparent dark:from-indigo-200 dark:via-white dark:to-cyan-200">
               modern logistics.
             </span>
           </h1>
 
-          <p className="mt-4 max-w-xl text-base text-slate-600 dark:text-white/70">
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-700 dark:text-white/80">
             Manage shipments end-to-end, track vehicles in real time, verify proof-of-delivery, and settle invoices — with
             analytics and automated notifications built in.
           </p>
